@@ -6,31 +6,27 @@
   var GROUND_Y = 278;
 
   var PALETTE = {
-    paper: '#FAF7F2',
-    paperWarm: '#FFFBF3',
-    paperCool: '#E9E1D4',
-    ink: '#2B2927',
-    inkSoft: '#57534E',
-    inkMuted: '#8A8277',
-    plaster: '#F4ECE0',
-    plasterDark: '#E5DAC8',
-    workshopWall: '#EFE0C6',
-    roof: '#C86443',
-    roofLight: '#DC8567',
-    roofDark: '#A74E31',
-    teal: '#3D7A8A',
-    tealSoft: '#D6E6E8',
-    terracotta: '#C86443',
-    sage: '#6E8F78',
-    sageDark: '#516F5A',
-    gold: '#C9943E',
-    goldBright: '#DFAD52',
-    wood: '#9D734C',
-    woodDark: '#785334',
-    glass: '#D6E7E7',
-    verdigris: '#5B8F8E',
-    stone: '#DDD4C5',
-    stoneLine: '#BFB39F'
+    paper: '#F7F3EC',
+    plasterWarm: '#FAF7F1',
+    plasterShadow: '#EDE6DA',
+    plasterMess: '#E2D9CB',
+    travertine: '#D8CFC0',
+    travertineLine: '#B9AE9C',
+    poche: '#2E2B27',
+    ink: '#2C2924',
+    inkSoft: '#5A554E',
+    inkMuted: '#888075',
+    teal: '#2F5E6B',
+    tealWash: '#DCE7E8',
+    sienna: '#B85334',
+    siennaSoft: '#D58468',
+    brass: '#B98532',
+    brassGlow: '#DBA74E',
+    olive: '#5B7462',
+    oliveDark: '#44594A',
+    zinc: '#4E5A5E',
+    oak: '#A07852',
+    oakDark: '#755436'
   };
 
   function clamp(v, lo, hi) {
@@ -44,6 +40,45 @@
   function smoothstep(edge0, edge1, x) {
     var t = clamp((x - edge0) / (edge1 - edge0), 0, 1);
     return t * t * (3 - 2 * t);
+  }
+
+  // 42 conserved minimalist geometric objects across 7 rooms (14 in Core Pavilion!)
+  var ROOM_ITEM_COUNTS = {
+    kitchen: 7,
+    living: 7,
+    study: 6,
+    bedroom: 6,
+    conservatory: 5,
+    workshop: 6,
+    observatory: 5
+  };
+
+  function computeRoomTargets(O, P) {
+    var ratio = P > 0.01 ? clamp(O / P, 0, 1) : 0;
+    return {
+      kitchen: ratio,
+      living: ratio,
+      study: clamp(ratio - 0.03 * (1 - ratio), 0, 1),
+      bedroom: clamp(ratio - 0.03 * (1 - ratio), 0, 1),
+      conservatory: clamp(ratio - 0.05 * (1 - ratio), 0, 1),
+      workshop: clamp(ratio - 0.06 * (1 - ratio), 0, 1),
+      observatory: clamp(ratio - 0.06 * (1 - ratio), 0, 1)
+    };
+  }
+
+  function initItemStates(P, O) {
+    var targets = computeRoomTargets(O, P);
+    var out = {};
+    var rooms = Object.keys(ROOM_ITEM_COUNTS);
+    for (var i = 0; i < rooms.length; i++) {
+      var rk = rooms[i];
+      var count = ROOM_ITEM_COUNTS[rk];
+      out[rk] = [];
+      for (var k = 0; k < count; k++) {
+        out[rk].push(clamp(targets[rk], 0, 1));
+      }
+    }
+    return out;
   }
 
   function createVisualState(initP, initO) {
@@ -63,130 +98,38 @@
     };
   }
 
-  function computeRoomTargets(O, P) {
-    // Ground cottage holds 16 capacity; Wing2 holds 12 (16..28); Wing3 holds 12 (28..40);
-    // Wing4 holds 10 (40..50); Wing5 holds 10 (50..60).
-    // Core rooms fill slightly ahead of outer newly-framed wings, while still reflecting overall O/P.
-    var ratio = P > 0.01 ? clamp(O / P, 0, 1) : 0;
-    var r1 = clamp(ratio * 1.12, 0, 1);
-    var r2 = clamp(ratio * 1.04 - 0.03, 0, 1);
-    var r3 = clamp(ratio * 0.98 - 0.05, 0, 1);
-    var r4 = clamp(ratio * 0.94 - 0.07, 0, 1);
-    var r5 = clamp(ratio * 0.90 - 0.09, 0, 1);
-    // Blend toward pure O/P at extremes so 0% is truly 0% everywhere and 100% is 100% everywhere
-    var endBlend = ratio < 0.15 ? ratio / 0.15 : ratio > 0.85 ? (1 - ratio) / 0.15 : 1;
-    return {
-      kitchen: lerp(ratio, r1, endBlend),
-      living: lerp(ratio, r1, endBlend),
-      study: lerp(ratio, r2, endBlend),
-      bedroom: lerp(ratio, r2, endBlend),
-      conservatory: lerp(ratio, r3, endBlend),
-      workshop: lerp(ratio, r4, endBlend),
-      observatory: lerp(ratio, r5, endBlend)
-    };
-  }
-
-  // 36 distinct conserved items inside rooms (5-6 per room)
-  var ROOM_ITEM_DEFS = {
-    kitchen: [
-      { id: 'plate1', dx: 0 },
-      { id: 'plate2', dx: 1 },
-      { id: 'kettle', dx: 2 },
-      { id: 'mug', dx: 3 },
-      { id: 'herb', dx: 4 },
-      { id: 'pan', dx: 5 }
-    ],
-    living: [
-      { id: 'book1', dx: 0 },
-      { id: 'book2', dx: 1 },
-      { id: 'book3', dx: 2 },
-      { id: 'cushion1', dx: 3 },
-      { id: 'cushion2', dx: 4 },
-      { id: 'frame', dx: 5 }
-    ],
-    study: [
-      { id: 'journal1', dx: 0 },
-      { id: 'journal2', dx: 1 },
-      { id: 'lamp', dx: 2 },
-      { id: 'scroll', dx: 3 },
-      { id: 'sketch', dx: 4 }
-    ],
-    bedroom: [
-      { id: 'pillow1', dx: 0 },
-      { id: 'pillow2', dx: 1 },
-      { id: 'quilt', dx: 2 },
-      { id: 'clock', dx: 3 },
-      { id: 'print', dx: 4 }
-    ],
-    conservatory: [
-      { id: 'pot1', dx: 0 },
-      { id: 'pot2', dx: 1 },
-      { id: 'pot3', dx: 2 },
-      { id: 'can', dx: 3 },
-      { id: 'fern', dx: 4 }
-    ],
-    workshop: [
-      { id: 'mallet', dx: 0 },
-      { id: 'square', dx: 1 },
-      { id: 'jar1', dx: 2 },
-      { id: 'jar2', dx: 3 },
-      { id: 'crate', dx: 4 }
-    ],
-    observatory: [
-      { id: 'scope', dx: 0 },
-      { id: 'globe', dx: 1 },
-      { id: 'atlas1', dx: 2 },
-      { id: 'atlas2', dx: 3 },
-      { id: 'lantern', dx: 4 }
-    ]
-  };
-
-  function initItemStates(P, O) {
-    var targets = computeRoomTargets(O, P);
-    var out = {};
-    var rooms = Object.keys(ROOM_ITEM_DEFS);
-    for (var i = 0; i < rooms.length; i++) {
-      var rk = rooms[i];
-      var defs = ROOM_ITEM_DEFS[rk];
-      out[rk] = [];
-      for (var k = 0; k < defs.length; k++) {
-        out[rk].push(clamp(targets[rk], 0, 1));
-      }
-    }
-    return out;
-  }
-
   function advanceVisualState(vis, O, P, sparkIntensity, dt, reducedMotion) {
-    var rate = reducedMotion ? 1 : Math.min(1, dt * 4.5);
-    vis.O = lerp(vis.O, O, rate);
-    vis.P = lerp(vis.P, P, rate);
-    vis.wing2 = lerp(vis.wing2, smoothstep(16.2, 27.5, vis.P), rate);
-    vis.wing3 = lerp(vis.wing3, smoothstep(27.8, 39.0, vis.P), rate);
-    vis.wing4 = lerp(vis.wing4, smoothstep(39.5, 49.5, vis.P), rate);
-    vis.wing5 = lerp(vis.wing5, smoothstep(50.0, 59.0, vis.P), rate);
-    vis.overCap = lerp(vis.overCap, Math.max(0, vis.P - 60), rate);
-    vis.spark = lerp(vis.spark, sparkIntensity || 0, reducedMotion ? 1 : Math.min(1, dt * 6.5));
+    var envRate = reducedMotion ? 1 : Math.min(1, dt * 18);
+    var wingRate = reducedMotion ? 1 : Math.min(1, dt * 7.5);
+    vis.O = lerp(vis.O, O, envRate);
+    vis.P = lerp(vis.P, P, envRate);
+    vis.wing2 = lerp(vis.wing2, smoothstep(16.2, 27.5, vis.P), wingRate);
+    vis.wing3 = lerp(vis.wing3, smoothstep(27.8, 39.0, vis.P), wingRate);
+    vis.wing4 = lerp(vis.wing4, smoothstep(39.5, 49.5, vis.P), wingRate);
+    vis.wing5 = lerp(vis.wing5, smoothstep(50.0, 59.0, vis.P), wingRate);
+    vis.overCap = lerp(vis.overCap, Math.max(0, vis.P - 60), wingRate);
+    vis.spark = lerp(vis.spark, sparkIntensity || 0, reducedMotion ? 1 : Math.min(1, dt * 8.5));
     vis.tick += reducedMotion ? 0 : dt;
 
     var targets = computeRoomTargets(vis.O, vis.P);
-    var rooms = Object.keys(ROOM_ITEM_DEFS);
+    var rooms = Object.keys(ROOM_ITEM_COUNTS);
     for (var i = 0; i < rooms.length; i++) {
       var rk = rooms[i];
       var list = vis.items[rk];
       var rTarget = targets[rk];
       var n = list.length;
       for (var k = 0; k < n; k++) {
-        // Stagger items smoothly across room orderliness [0, 1]
-        var lo = (k / n) * 0.55;
-        var hi = lo + 0.45;
+        // Spread items cleanly across [0.04 .. 0.96] so any shift in O/P moves multiple items crisply
+        var lo = (k / n) * 0.68;
+        var hi = lo + 0.32;
         var itemTarget = clamp((rTarget - lo) / (hi - lo), 0, 1);
-        var itemRate = reducedMotion ? 1 : Math.min(1, dt * (3.2 + k * 0.45));
+        var itemRate = reducedMotion ? 1 : Math.min(1, dt * (10 + (k % 5) * 2.2));
         list[k] = lerp(list[k], itemTarget, itemRate);
       }
     }
   }
 
-  // --- DRAWING HELPERS ---
+  // --- CANVAS SETUP & GEOMETRIC PRIMITIVES ---
   function setupCanvas(canvas, logicalW, logicalH) {
     var dpr = Math.min(global.devicePixelRatio || 1, 2);
     var targetW = Math.round(logicalW * dpr);
@@ -215,60 +158,80 @@
     ctx.closePath();
   }
 
-  function drawSunbeam(ctx, wx, wy, ww, wh, floorY, intensity) {
-    if (intensity <= 0.02) return;
-    ctx.save();
-    ctx.globalAlpha = intensity * 0.22;
-    ctx.fillStyle = '#F7D78A';
+  function drawDraftingPaper(ctx) {
+    ctx.fillStyle = PALETTE.paper;
+    ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
+
+    // Subtle museum monograph 24px architectural grid
+    ctx.strokeStyle = 'rgba(44, 41, 36, 0.032)';
+    ctx.lineWidth = 0.75;
     ctx.beginPath();
-    ctx.moveTo(wx, wy);
-    ctx.lineTo(wx + ww, wy);
-    ctx.lineTo(wx + ww + 24, floorY);
-    ctx.lineTo(wx + 6, floorY);
-    ctx.closePath();
-    ctx.fill();
+    for (var gx = 20; gx < LOGICAL_W; gx += 24) {
+      ctx.moveTo(gx, 8);
+      ctx.lineTo(gx, LOGICAL_H - 8);
+    }
+    for (var gy = 14; gy < LOGICAL_H; gy += 24) {
+      ctx.moveTo(8, gy);
+      ctx.lineTo(LOGICAL_W - 8, gy);
+    }
+    ctx.stroke();
+  }
+
+  function drawGhostSlot(ctx, x, y, w, h, itemS) {
+    if (itemS >= 0.86) return;
+    var alpha = clamp((0.86 - itemS) / 0.4, 0, 1) * 0.34;
+    ctx.save();
+    ctx.strokeStyle = 'rgba(47, 94, 107, ' + alpha.toFixed(3) + ')';
+    ctx.lineWidth = 0.7;
+    ctx.setLineDash([2, 2]);
+    ctx.strokeRect(x - w / 2, y - h / 2, w, h);
     ctx.restore();
   }
 
   function drawRoomAtmosphere(ctx, rx, ry, rw, rh, roomOrder, sparkGlow, tick, reducedMotion) {
-    // Wall fill shifts smoothly from cool dusty tint (mess) to sunlit warm cream (order)
-    ctx.fillStyle = roomOrder > 0.5 ? PALETTE.paperWarm : PALETTE.paperCool;
+    ctx.fillStyle = roomOrder > 0.55 ? PALETTE.plasterWarm : PALETTE.plasterMess;
     ctx.fillRect(rx, ry, rw, rh);
 
-    // Soft cool clutter haze when messy
-    if (roomOrder < 0.72) {
-      var haze = (0.72 - roomOrder) / 0.72;
-      ctx.fillStyle = 'rgba(130, 118, 104, ' + (haze * 0.16).toFixed(3) + ')';
-      ctx.fillRect(rx, ry, rw, rh);
-      // Baseboard clutter shadow
-      var grad = ctx.createLinearGradient(0, ry + rh - 18, 0, ry + rh);
-      grad.addColorStop(0, 'rgba(184, 93, 67, 0)');
-      grad.addColorStop(1, 'rgba(184, 93, 67, ' + (haze * 0.14).toFixed(3) + ')');
-      ctx.fillStyle = grad;
-      ctx.fillRect(rx, ry + rh - 18, rw, 18);
+    // Recessed architectural ceiling/wall shadow from poché frame
+    var topShadow = ctx.createLinearGradient(0, ry, 0, ry + 7);
+    topShadow.addColorStop(0, 'rgba(46, 43, 39, 0.075)');
+    topShadow.addColorStop(1, 'rgba(46, 43, 39, 0)');
+    ctx.fillStyle = topShadow;
+    ctx.fillRect(rx, ry, rw, 7);
 
-      // Gentle dust motes when messy
-      if (haze > 0.25) {
-        ctx.fillStyle = 'rgba(138, 130, 119, ' + (haze * 0.35).toFixed(3) + ')';
-        for (var m = 0; m < 4; m++) {
-          var phase = reducedMotion ? 0 : tick * 0.7 + m * 1.9;
-          var mx = rx + 14 + ((m * 23 + Math.sin(phase) * 5) % Math.max(12, rw - 24));
-          var my = ry + rh - 14 - ((m * 11 + Math.cos(phase * 0.8) * 3) % Math.max(10, rh - 24));
+    // Cool parchment shadow & subtle baseboard clutter gradient when messy
+    if (roomOrder < 0.78) {
+      var haze = (0.78 - roomOrder) / 0.78;
+      ctx.fillStyle = 'rgba(136, 128, 117, ' + (haze * 0.14).toFixed(3) + ')';
+      ctx.fillRect(rx, ry, rw, rh);
+
+      var baseGrad = ctx.createLinearGradient(0, ry + rh - 16, 0, ry + rh);
+      baseGrad.addColorStop(0, 'rgba(184, 83, 52, 0)');
+      baseGrad.addColorStop(1, 'rgba(184, 83, 52, ' + (haze * 0.12).toFixed(3) + ')');
+      ctx.fillStyle = baseGrad;
+      ctx.fillRect(rx, ry + rh - 16, rw, 16);
+
+      if (haze > 0.24) {
+        ctx.fillStyle = 'rgba(136, 128, 117, ' + (haze * 0.34).toFixed(3) + ')';
+        for (var m = 0; m < 3; m++) {
+          var phase = reducedMotion ? 0 : tick * 1.1 + m * 2.1;
+          var mx = rx + 12 + ((m * 29 + Math.sin(phase) * 6) % Math.max(14, rw - 24));
+          var my = ry + rh - 14 - ((m * 13 + Math.cos(phase * 0.85) * 3) % Math.max(10, rh - 24));
           ctx.beginPath();
-          ctx.arc(mx, my, 1.3, 0, Math.PI * 2);
+          ctx.arc(mx, my, 1.05, 0, Math.PI * 2);
           ctx.fill();
         }
       }
     }
 
-    // Golden inspiration wash during rapid dO/dt > vCrit surge
+    // Soft brushed brass inspiration wash during rapid dO/dt > vCrit
     if (sparkGlow > 0.02) {
-      ctx.fillStyle = 'rgba(223, 173, 82, ' + (sparkGlow * 0.22).toFixed(3) + ')';
+      ctx.fillStyle = 'rgba(219, 167, 78, ' + (sparkGlow * 0.2).toFixed(3) + ')';
       ctx.fillRect(rx, ry, rw, rh);
     }
   }
 
-  function drawWindow(ctx, x, y, w, h, arched, roomOrder) {
+  function drawArchitecturalWindow(ctx, x, y, w, h, arched, roomOrder, floorY) {
     ctx.save();
     ctx.beginPath();
     if (arched) {
@@ -281,325 +244,324 @@
     } else {
       ctx.rect(x, y, w, h);
     }
-    ctx.fillStyle = roomOrder > 0.4 ? '#DCE9EA' : '#CFD7D6';
+    ctx.fillStyle = roomOrder > 0.45 ? PALETTE.tealWash : '#D2D7D6';
     ctx.fill();
-    ctx.lineWidth = 1.3;
+    ctx.lineWidth = 0.9;
     ctx.strokeStyle = PALETTE.inkSoft;
     ctx.stroke();
 
-    // Mullions
+    // Slender architectural steel mullions
     ctx.beginPath();
     ctx.moveTo(x + w / 2, y + (arched ? 3 : 0));
     ctx.lineTo(x + w / 2, y + h);
-    ctx.moveTo(x, y + h * 0.54);
-    ctx.lineTo(x + w, y + h * 0.54);
-    ctx.lineWidth = 0.9;
-    ctx.strokeStyle = '#FAF7F2';
+    ctx.moveTo(x, y + h * 0.56);
+    ctx.lineTo(x + w, y + h * 0.56);
+    ctx.lineWidth = 0.75;
+    ctx.strokeStyle = PALETTE.plasterWarm;
     ctx.stroke();
+
+    // Soft daylight shaft when ordered
+    var sunIntensity = clamp((roomOrder - 0.52) * 2.1, 0, 1);
+    if (sunIntensity > 0.02) {
+      ctx.globalAlpha = sunIntensity * 0.2;
+      ctx.fillStyle = '#F5DA95';
+      ctx.beginPath();
+      ctx.moveTo(x, y + 4);
+      ctx.lineTo(x + w, y + 4);
+      ctx.lineTo(x + w + 20, floorY);
+      ctx.lineTo(x + 6, floorY);
+      ctx.closePath();
+      ctx.fill();
+    }
     ctx.restore();
   }
 
   function drawBlueprintOverlay(ctx, x, y, w, h, presence, sparkGlow) {
     if (presence >= 0.97) return;
-    var alpha = presence < 0.05 ? 0 : Math.min(1, (1 - presence) * 1.15);
+    var alpha = presence < 0.04 ? 0 : Math.min(1, (1 - presence) * 1.15);
     if (alpha <= 0.01) return;
     ctx.save();
-    ctx.globalAlpha = alpha * (0.58 + sparkGlow * 0.42);
-    ctx.fillStyle = 'rgba(201, 148, 62, 0.07)';
+    ctx.globalAlpha = alpha * (0.62 + sparkGlow * 0.38);
+    ctx.fillStyle = 'rgba(185, 133, 50, 0.05)';
     ctx.fillRect(x, y, w, h);
-    ctx.strokeStyle = PALETTE.gold;
-    ctx.lineWidth = 1.25;
-    ctx.setLineDash([4, 4]);
+    ctx.strokeStyle = PALETTE.brass;
+    ctx.lineWidth = 1.0;
+    ctx.setLineDash([4, 3.5]);
     ctx.strokeRect(x, y, w, h);
     ctx.setLineDash([]);
-    // Corner architectural crosshairs
-    var cs = 4;
-    var corners = [
-      [x, y],
-      [x + w, y],
-      [x, y + h],
-      [x + w, y + h]
-    ];
-    for (var i = 0; i < corners.length; i++) {
-      var cx = corners[i][0];
-      var cy = corners[i][1];
-      ctx.beginPath();
-      ctx.moveTo(cx - cs, cy);
-      ctx.lineTo(cx + cs, cy);
-      ctx.moveTo(cx, cy - cs);
-      ctx.lineTo(cx, cy + cs);
-      ctx.stroke();
-    }
+
+    // Dimension line ticks along top edge
+    ctx.beginPath();
+    ctx.moveTo(x, y - 5);
+    ctx.lineTo(x + w, y - 5);
+    ctx.moveTo(x, y - 8);
+    ctx.lineTo(x, y - 2);
+    ctx.moveTo(x + w, y - 8);
+    ctx.lineTo(x + w, y - 2);
+    ctx.lineWidth = 0.75;
+    ctx.stroke();
     ctx.restore();
   }
 
-  // --- INDIVIDUAL ROOM RENDERERS (Strictly Clipped Inside Room Walls) ---
-  function drawKitchen(ctx, rx, ry, rw, rh, roomO, items, spark, tick, reducedMotion) {
+  // --- MODERNIST ROOM INTERIORS (42 Minimalist Geometric Items Clipped Inside Rooms) ---
+  function drawKitchenBay(ctx, rx, ry, rw, rh, roomO, items, spark, tick, reducedMotion) {
     ctx.save();
     ctx.beginPath();
     ctx.rect(rx, ry, rw, rh);
     ctx.clip();
 
     drawRoomAtmosphere(ctx, rx, ry, rw, rh, roomO, spark, tick, reducedMotion);
-    drawWindow(ctx, rx + 14, ry + 13, 24, 24, false, roomO);
-    drawSunbeam(ctx, rx + 14, ry + 13, 24, 24, ry + rh, clamp((roomO - 0.5) * 2, 0, 1));
+    drawArchitecturalWindow(ctx, rx + 11, ry + 11, 22, 28, false, roomO, ry + rh);
 
-    // Upper shelf
-    ctx.fillStyle = PALETTE.wood;
-    ctx.fillRect(rx + 46, ry + 21, 44, 3.5);
-    // Countertop & lower cabinets
-    ctx.fillStyle = '#E5DAC8';
-    ctx.fillRect(rx + 8, ry + rh - 21, 56, 21);
-    ctx.fillStyle = PALETTE.woodDark;
-    ctx.fillRect(rx + 6, ry + rh - 23, 60, 3.5);
-    // Pendant lamp
+    // Floating warm-oak linear credenza & upper wall shelf
+    ctx.fillStyle = PALETTE.plasterShadow;
+    ctx.fillRect(rx + 8, ry + rh - 18, 58, 18);
+    ctx.fillStyle = PALETTE.oakDark;
+    ctx.fillRect(rx + 6, ry + rh - 20, 62, 2.8);
+    ctx.fillStyle = PALETTE.oak;
+    ctx.fillRect(rx + 42, ry + 20, 50, 2.5);
+
+    // Slim architectural cylinder pendant lamp
     ctx.strokeStyle = PALETTE.inkSoft;
-    ctx.lineWidth = 1;
+    ctx.lineWidth = 0.85;
     ctx.beginPath();
-    ctx.moveTo(rx + 74, ry);
-    ctx.lineTo(rx + 74, ry + 10);
+    ctx.moveTo(rx + 78, ry);
+    ctx.lineTo(rx + 78, ry + 9);
     ctx.stroke();
-    ctx.fillStyle = roomO > 0.45 ? PALETTE.goldBright : '#B9B0A2';
+    ctx.fillStyle = roomO > 0.5 ? PALETTE.brassGlow : PALETTE.inkMuted;
+    ctx.fillRect(rx + 74, ry + 9, 8, 5);
+
+    // 7 minimalist items: 0-2 ceramic plates, 3-4 stoneware vessels, 5 carafe, 6 wall bowl/herb
+    var plateColors = [PALETTE.teal, PALETTE.sienna, PALETTE.brass];
+    for (var p = 0; p < 3; p++) {
+      var sp = items[p];
+      var hx = rx + 48 + p * 11;
+      var hy = ry + 18;
+      drawGhostSlot(ctx, hx, hy, 8, 3, sp);
+      ctx.save();
+      ctx.translate(lerp(rx + 16 + p * 9, hx, sp), lerp(ry + rh - 22, hy, sp));
+      ctx.rotate(lerp((p - 1) * 0.42, 0, sp));
+      ctx.fillStyle = PALETTE.plasterWarm;
+      ctx.strokeStyle = plateColors[p];
+      ctx.lineWidth = 1.1;
+      ctx.fillRect(-4, -1.3, 8, 2.6);
+      ctx.strokeRect(-4, -1.3, 8, 2.6);
+      ctx.restore();
+    }
+
+    // 2 minimalist stoneware cups
+    for (var m = 0; m < 2; m++) {
+      var sm = items[3 + m];
+      var mhx = rx + 79 + m * 8;
+      var mhy = ry + 17;
+      drawGhostSlot(ctx, mhx, mhy, 5, 6, sm);
+      ctx.save();
+      ctx.translate(lerp(rx + 44 + m * 10, mhx, sm), lerp(ry + rh - 22.5, mhy, sm));
+      ctx.rotate(lerp(m === 0 ? 1.25 : -1.1, 0, sm));
+      ctx.fillStyle = m === 0 ? PALETTE.teal : PALETTE.sienna;
+      ctx.fillRect(-2, -3, 4, 6);
+      ctx.restore();
+    }
+
+    // Item 5: Ceramic carafe (counter neat <-> floor tipped)
+    var sc = items[5];
+    drawGhostSlot(ctx, rx + 26, ry + rh - 25, 7, 10, sc);
+    ctx.save();
+    ctx.translate(lerp(rx + 84, rx + 26, sc), lerp(ry + rh - 3.5, ry + rh - 25, sc));
+    ctx.rotate(lerp(-1.25, 0, sc));
+    ctx.fillStyle = PALETTE.sienna;
     ctx.beginPath();
-    ctx.moveTo(rx + 68, ry + 14);
-    ctx.lineTo(rx + 80, ry + 14);
-    ctx.lineTo(rx + 76, ry + 9);
-    ctx.lineTo(rx + 72, ry + 9);
+    ctx.moveTo(-3.2, 5);
+    ctx.lineTo(-1.5, -5);
+    ctx.lineTo(1.5, -5);
+    ctx.lineTo(3.2, 5);
     ctx.closePath();
     ctx.fill();
-
-    // Conserved items inside Kitchen:
-    // 0: plate1, 1: plate2, 2: kettle, 3: mug, 4: herb, 5: pan
-    var s0 = items[0], s1 = items[1], s2 = items[2], s3 = items[3], s4 = items[4], s5 = items[5];
-
-    // Plate 1 & Plate 2 (shelf -> tilted pile on counter)
-    drawMiniPlate(ctx, lerp(rx + 18, rx + 53, s0), lerp(ry + rh - 26, ry + 19.5, s0), lerp(-0.35, 0, s0), PALETTE.teal);
-    drawMiniPlate(ctx, lerp(rx + 25, rx + 61, s1), lerp(ry + rh - 28, ry + 19.5, s1), lerp(0.42, 0, s1), PALETTE.terracotta);
-
-    // Copper kettle (tipped on floor -> upright on counter)
-    ctx.save();
-    ctx.translate(lerp(rx + 80, rx + 24, s2), lerp(ry + rh - 5, ry + rh - 27, s2));
-    ctx.rotate(lerp(-0.65, 0, s2));
-    ctx.fillStyle = PALETTE.terracotta;
-    ctx.beginPath();
-    ctx.arc(0, 0, 4.5, Math.PI, 0);
-    ctx.lineTo(5, 4);
-    ctx.lineTo(-5, 4);
-    ctx.closePath();
-    ctx.fill();
     ctx.restore();
 
-    // Mug (spilled near counter -> upright on shelf)
+    // Item 6: Architectural botanical vase on sill
+    var sv = items[6];
+    drawGhostSlot(ctx, rx + 22, ry + 35, 7, 9, sv);
     ctx.save();
-    ctx.translate(lerp(rx + 42, rx + 73, s3), lerp(ry + rh - 25, ry + 18, s3));
-    ctx.rotate(lerp(1.3, 0, s3));
-    ctx.fillStyle = PALETTE.paperWarm;
-    ctx.strokeStyle = PALETTE.teal;
-    ctx.lineWidth = 1.2;
-    ctx.fillRect(-2.5, -3, 5, 6);
-    ctx.strokeRect(-2.5, -3, 5, 6);
-    ctx.restore();
-
-    // Potted herb (tipped -> upright on windowsill)
-    ctx.save();
-    ctx.translate(lerp(rx + 56, rx + 26, s4), lerp(ry + rh - 26, ry + 34, s4));
-    ctx.rotate(lerp(0.8, 0, s4));
-    ctx.fillStyle = PALETTE.terracotta;
-    ctx.fillRect(-3, 0, 6, 4.5);
-    ctx.fillStyle = PALETTE.sage;
+    ctx.translate(lerp(rx + 74, rx + 22, sv), lerp(ry + rh - 4.5, ry + 35, sv));
+    ctx.rotate(lerp(0.95, 0, sv));
+    ctx.fillStyle = PALETTE.travertine;
+    ctx.fillRect(-2.8, 0, 5.6, 4.5);
+    ctx.fillStyle = PALETTE.olive;
     ctx.beginPath();
-    ctx.arc(-2, -2, 2.8, 0, Math.PI * 2);
-    ctx.arc(2, -2.5, 2.8, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
-
-    // Hanging pan (dropped to floor -> hooked on wall)
-    ctx.save();
-    ctx.translate(lerp(rx + 84, rx + 88, s5), lerp(ry + rh - 3.5, ry + 33, s5));
-    ctx.rotate(lerp(1.4, 0, s5));
-    ctx.fillStyle = PALETTE.inkSoft;
-    ctx.fillRect(-0.8, -6, 1.6, 6);
-    ctx.beginPath();
-    ctx.arc(0, 2, 4, 0, Math.PI * 2);
+    ctx.arc(0, -2.5, 3.2, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
 
     ctx.restore();
   }
 
-  function drawMiniPlate(ctx, x, y, rot, rimColor) {
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.rotate(rot);
-    ctx.fillStyle = '#FAF7F2';
-    ctx.strokeStyle = rimColor;
-    ctx.lineWidth = 1.2;
-    ctx.beginPath();
-    ctx.ellipse(0, 0, 4.5, 2, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-    ctx.restore();
-  }
-
-  function drawLivingRoom(ctx, rx, ry, rw, rh, roomO, items, spark, tick, reducedMotion) {
+  function drawLivingBay(ctx, rx, ry, rw, rh, roomO, items, spark, tick, reducedMotion) {
     ctx.save();
     ctx.beginPath();
     ctx.rect(rx, ry, rw, rh);
     ctx.clip();
 
     drawRoomAtmosphere(ctx, rx, ry, rw, rh, roomO, spark, tick, reducedMotion);
-    drawWindow(ctx, rx + 14, ry + 13, 24, 28, true, roomO);
-    drawSunbeam(ctx, rx + 14, ry + 13, 24, 28, ry + rh, clamp((roomO - 0.5) * 2, 0, 1));
+    drawArchitecturalWindow(ctx, rx + 10, ry + 11, 22, 30, true, roomO, ry + rh);
 
-    // Woven rug on floor
-    ctx.fillStyle = '#DECBB2';
-    ctx.fillRect(rx + 12, ry + rh - 3.5, 62, 3.5);
+    // Woven travertine rug
+    ctx.fillStyle = PALETTE.travertine;
+    ctx.fillRect(rx + 10, ry + rh - 2.5, 62, 2.5);
 
-    // Tall wooden bookshelf on right
-    ctx.fillStyle = PALETTE.wood;
-    ctx.fillRect(rx + 74, ry + 15, 21, rh - 15);
+    // Floor-to-ceiling minimalist architectural bookcase grid on right
+    ctx.fillStyle = PALETTE.oak;
+    ctx.fillRect(rx + 75, ry + 13, 21, rh - 13);
     ctx.fillStyle = PALETTE.paper;
-    ctx.fillRect(rx + 76, ry + 18, 17, 13);
-    ctx.fillRect(rx + 76, ry + 34, 17, 13);
+    ctx.fillRect(rx + 77, ry + 16, 17, 13);
+    ctx.fillRect(rx + 77, ry + 32, 17, 13);
 
-    // Cozy teal sofa
+    // Low-profile modernist modular sofa
     ctx.fillStyle = PALETTE.teal;
-    roundedRectPath(ctx, rx + 16, ry + rh - 20, 44, 13, 3);
-    ctx.fill();
-    ctx.fillStyle = '#326573';
-    ctx.fillRect(rx + 16, ry + rh - 11, 44, 7);
-    ctx.fillRect(rx + 14, ry + rh - 16, 5, 12);
-    ctx.fillRect(rx + 57, ry + rh - 16, 5, 12);
+    ctx.fillRect(rx + 14, ry + rh - 16, 46, 8);
+    ctx.fillStyle = '#244A54';
+    ctx.fillRect(rx + 14, ry + rh - 9, 46, 6);
+    ctx.fillRect(rx + 12, ry + rh - 13, 4, 10);
+    ctx.fillRect(rx + 58, ry + rh - 13, 4, 10);
 
-    // Items: 0-2 books, 3-4 cushions, 5 framed picture
-    var bookColors = [PALETTE.terracotta, PALETTE.gold, PALETTE.sage];
-    for (var b = 0; b < 3; b++) {
+    // 7 minimalist items: 0-3 folios/books, 4-5 linen cushions, 6 geometric gallery canvas
+    var bookColors = [PALETTE.sienna, PALETTE.brass, PALETTE.teal, PALETTE.olive];
+    for (var b = 0; b < 4; b++) {
       var sb = items[b];
+      var bhx = rx + 79 + b * 3.8;
+      var bhy = ry + (b < 2 ? 24 : 40);
+      drawGhostSlot(ctx, bhx, bhy, 4, 9, sb);
       ctx.save();
       ctx.translate(
-        lerp(rx + 62 - b * 9, rx + 79 + b * 4.5, sb),
-        lerp(ry + rh - 4.5, ry + 26, sb)
+        lerp(rx + 68 - b * 9, bhx, sb),
+        lerp(ry + rh - 4, bhy, sb)
       );
-      ctx.rotate(lerp((b - 1) * 0.9, 0, sb));
+      ctx.rotate(lerp((b - 1.5) * 0.72, 0, sb));
       ctx.fillStyle = bookColors[b];
-      ctx.fillRect(-2, -5, 4, 10);
+      ctx.fillRect(-1.6, -4.5, 3.2, 9);
       ctx.restore();
     }
 
-    // Cushions
+    // 2 linen cushions
     for (var cIdx = 0; cIdx < 2; cIdx++) {
-      var sc = items[3 + cIdx];
+      var sc = items[4 + cIdx];
+      var chx = rx + 24 + cIdx * 23;
+      var chy = ry + rh - 13;
+      drawGhostSlot(ctx, chx, chy, 8, 6, sc);
       ctx.save();
-      ctx.translate(
-        lerp(rx + 25 + cIdx * 24, rx + 26 + cIdx * 22, sc),
-        lerp(ry + rh - 4.5, ry + rh - 14, sc)
-      );
-      ctx.rotate(lerp(cIdx === 0 ? -0.8 : 0.7, 0, sc));
-      ctx.fillStyle = cIdx === 0 ? PALETTE.terracotta : PALETTE.goldBright;
-      roundedRectPath(ctx, -4.5, -4, 9, 8, 2);
-      ctx.fill();
+      ctx.translate(lerp(rx + 19 + cIdx * 28, chx, sc), lerp(ry + rh - 4, chy, sc));
+      ctx.rotate(lerp(cIdx === 0 ? -0.75 : 0.85, 0, sc));
+      ctx.fillStyle = cIdx === 0 ? PALETTE.sienna : PALETTE.brassGlow;
+      ctx.fillRect(-4, -3, 8, 6);
       ctx.restore();
     }
 
-    // Framed wall painting (tilted -> level)
-    var sf = items[5];
+    // Geometric Bauhaus gallery canvas on wall
+    var sf = items[6];
     ctx.save();
-    ctx.translate(rx + 56, ry + 22);
-    ctx.rotate(lerp(0.32, 0, sf));
-    ctx.fillStyle = PALETTE.woodDark;
-    ctx.fillRect(-8, -6, 16, 12);
-    ctx.fillStyle = '#E6EFEA';
-    ctx.fillRect(-6, -4, 12, 8);
-    ctx.fillStyle = PALETTE.sage;
+    ctx.translate(rx + 53, ry + 22);
+    ctx.rotate(lerp(0.28, 0, sf));
+    ctx.fillStyle = PALETTE.oakDark;
+    ctx.fillRect(-9, -6.5, 18, 13);
+    ctx.fillStyle = PALETTE.plasterWarm;
+    ctx.fillRect(-7.5, -5, 15, 10);
+    ctx.fillStyle = PALETTE.sienna;
     ctx.beginPath();
-    ctx.moveTo(-6, 4);
-    ctx.lineTo(-1, -1);
-    ctx.lineTo(3, 4);
-    ctx.closePath();
+    ctx.arc(-2, 0, 3, 0, Math.PI * 2);
     ctx.fill();
+    ctx.fillStyle = PALETTE.teal;
+    ctx.fillRect(2, -3.5, 3.5, 7);
     ctx.restore();
 
     ctx.restore();
   }
 
-  function drawStudy(ctx, rx, ry, rw, rh, roomO, items, spark, tick, reducedMotion) {
+  function drawStudyMezzanine(ctx, rx, ry, rw, rh, roomO, items, spark, tick, reducedMotion) {
     ctx.save();
     ctx.beginPath();
     ctx.rect(rx, ry, rw, rh);
     ctx.clip();
 
     drawRoomAtmosphere(ctx, rx, ry, rw, rh, roomO, spark, tick, reducedMotion);
-    drawWindow(ctx, rx + 12, ry + 11, 24, 24, true, roomO);
-    drawSunbeam(ctx, rx + 12, ry + 11, 24, 24, ry + rh, clamp((roomO - 0.5) * 2, 0, 1));
+    drawArchitecturalWindow(ctx, rx + 11, ry + 10, 22, 24, true, roomO, ry + rh);
 
-    // Shelf + Writing desk
-    ctx.fillStyle = PALETTE.wood;
-    ctx.fillRect(rx + 46, ry + 18, 44, 3);
-    ctx.fillStyle = PALETTE.woodDark;
-    ctx.fillRect(rx + 42, ry + rh - 18, 48, 3.5);
-    ctx.fillRect(rx + 45, ry + rh - 15, 3, 15);
-    ctx.fillRect(rx + 84, ry + rh - 15, 3, 15);
+    // Floating shelf & cantilevered architect desk
+    ctx.fillStyle = PALETTE.oak;
+    ctx.fillRect(rx + 46, ry + 17, 46, 2.5);
+    ctx.fillStyle = PALETTE.oakDark;
+    ctx.fillRect(rx + 40, ry + rh - 17, 52, 2.8);
+    ctx.fillRect(rx + 43, ry + rh - 14, 2.5, 14);
+    ctx.fillRect(rx + 88, ry + rh - 14, 2.5, 14);
 
-    // Desk chair
+    // Minimalist architectural chair
     ctx.fillStyle = PALETTE.teal;
-    ctx.fillRect(rx + 58, ry + rh - 12, 12, 3);
-    ctx.fillRect(rx + 60, ry + rh - 22, 3, 12);
-    ctx.fillRect(rx + 67, ry + rh - 12, 2.5, 12);
+    ctx.fillRect(rx + 58, ry + rh - 11, 11, 2.2);
+    ctx.fillRect(rx + 59, ry + rh - 20, 2.2, 11);
+    ctx.fillRect(rx + 66.5, ry + rh - 11, 2, 11);
 
-    // Items: 0-1 journals, 2 lamp, 3 scroll, 4 wall sketch
-    for (var j = 0; j < 2; j++) {
+    // 6 minimalist items: 0-2 monographs, 3 desk lamp, 4 drafted roll, 5 elevation print
+    var monoColors = [PALETTE.teal, PALETTE.sienna, PALETTE.brass];
+    for (var j = 0; j < 3; j++) {
       var sj = items[j];
+      var jhx = rx + 51 + j * 7;
+      var jhy = ry + 13;
+      drawGhostSlot(ctx, jhx, jhy, 4.5, 8, sj);
       ctx.save();
-      ctx.translate(lerp(rx + 18 + j * 14, rx + 52 + j * 8, sj), lerp(ry + rh - 4, ry + 14, sj));
-      ctx.rotate(lerp(j === 0 ? -0.9 : 0.7, 0, sj));
-      ctx.fillStyle = j === 0 ? PALETTE.teal : PALETTE.terracotta;
-      ctx.fillRect(-3, -4.5, 6, 9);
+      ctx.translate(lerp(rx + 15 + j * 11, jhx, sj), lerp(ry + rh - 4, jhy, sj));
+      ctx.rotate(lerp((j - 1) * 0.85, 0, sj));
+      ctx.fillStyle = monoColors[j];
+      ctx.fillRect(-2, -4, 4, 8);
       ctx.restore();
     }
 
-    var sl = items[2];
+    var sl = items[3];
     ctx.save();
-    ctx.translate(lerp(rx + 78, rx + 80, sl), lerp(ry + rh - 22, ry + rh - 22, sl));
-    ctx.rotate(lerp(-0.5, 0, sl));
+    ctx.translate(rx + 80, ry + rh - 19);
+    ctx.rotate(lerp(-0.45, 0, sl));
     ctx.strokeStyle = PALETTE.inkSoft;
-    ctx.lineWidth = 1.4;
+    ctx.lineWidth = 1.2;
     ctx.beginPath();
-    ctx.moveTo(0, 4);
-    ctx.lineTo(-2, -4);
-    ctx.lineTo(3, -7);
+    ctx.moveTo(0, 2);
+    ctx.lineTo(-2, -5);
+    ctx.lineTo(3, -8);
     ctx.stroke();
-    ctx.fillStyle = PALETTE.goldBright;
-    ctx.beginPath();
-    ctx.arc(4, -6, 3, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.fillStyle = PALETTE.brassGlow;
+    ctx.fillRect(1.5, -9, 4.5, 3);
     ctx.restore();
 
-    var ss = items[3];
+    var ss = items[4];
+    drawGhostSlot(ctx, rx + 59, ry + rh - 19, 11, 3.5, ss);
     ctx.save();
-    ctx.translate(lerp(rx + 36, rx + 60, ss), lerp(ry + rh - 3, ry + rh - 20, ss));
-    ctx.rotate(lerp(0.6, 0, ss));
-    ctx.fillStyle = '#EFE3CA';
-    ctx.strokeStyle = PALETTE.wood;
-    ctx.lineWidth = 1;
-    ctx.fillRect(-6, -2, 12, 4);
-    ctx.strokeRect(-6, -2, 12, 4);
+    ctx.translate(lerp(rx + 28, rx + 59, ss), lerp(ry + rh - 2.5, ry + rh - 19, ss));
+    ctx.rotate(lerp(0.55, 0, ss));
+    ctx.fillStyle = PALETTE.plasterWarm;
+    ctx.strokeStyle = PALETTE.oak;
+    ctx.lineWidth = 0.9;
+    ctx.fillRect(-5.5, -1.6, 11, 3.2);
+    ctx.strokeRect(-5.5, -1.6, 11, 3.2);
     ctx.restore();
 
-    var sk = items[4];
+    var sk = items[5];
     ctx.save();
-    ctx.translate(rx + 75, ry + 30);
-    ctx.rotate(lerp(-0.28, 0, sk));
-    ctx.fillStyle = PALETTE.paperWarm;
+    ctx.translate(rx + 74, ry + 30);
+    ctx.rotate(lerp(-0.26, 0, sk));
+    ctx.fillStyle = PALETTE.plasterWarm;
     ctx.strokeStyle = PALETTE.inkMuted;
-    ctx.lineWidth = 1;
+    ctx.lineWidth = 0.9;
     ctx.fillRect(-7, -5, 14, 10);
     ctx.strokeRect(-7, -5, 14, 10);
+    ctx.strokeStyle = PALETTE.teal;
+    ctx.beginPath();
+    ctx.moveTo(-4, 2);
+    ctx.lineTo(0, -3);
+    ctx.lineTo(4, 2);
+    ctx.stroke();
     ctx.restore();
 
     ctx.restore();
   }
 
-  function drawBedroom(ctx, rx, ry, rw, rh, roomO, items, spark, tick, reducedMotion) {
+  function drawSanctuaryMezzanine(ctx, rx, ry, rw, rh, roomO, items, spark, tick, reducedMotion) {
     ctx.save();
     ctx.beginPath();
     ctx.rect(rx, ry, rw, rh);
@@ -607,66 +569,73 @@
 
     drawRoomAtmosphere(ctx, rx, ry, rw, rh, roomO, spark, tick, reducedMotion);
 
-    // Round dormer window
-    ctx.fillStyle = roomO > 0.4 ? '#DCE9EA' : '#CFD7D6';
+    // Circular architectural oculus window with slender steel cross mullion
+    ctx.fillStyle = roomO > 0.45 ? PALETTE.tealWash : '#D2D7D6';
     ctx.strokeStyle = PALETTE.inkSoft;
-    ctx.lineWidth = 1.3;
+    ctx.lineWidth = 1;
     ctx.beginPath();
-    ctx.arc(rx + 74, ry + 21, 9, 0, Math.PI * 2);
+    ctx.arc(rx + 76, ry + 20, 8.5, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
 
-    // Bed frame
-    ctx.fillStyle = PALETTE.woodDark;
-    ctx.fillRect(rx + 14, ry + rh - 19, 4, 19); // headboard
-    ctx.fillRect(rx + 64, ry + rh - 14, 3, 14); // footboard
-    ctx.fillStyle = '#FAF7F2';
-    ctx.fillRect(rx + 18, ry + rh - 15, 46, 8);
-    // Nightstand
-    ctx.fillStyle = PALETTE.wood;
-    ctx.fillRect(rx + 74, ry + rh - 14, 14, 14);
+    // Low platform bed & floating ledge
+    ctx.fillStyle = PALETTE.oakDark;
+    ctx.fillRect(rx + 12, ry + rh - 15, 3, 15);
+    ctx.fillRect(rx + 12, ry + rh - 7, 56, 7);
+    ctx.fillStyle = PALETTE.plasterWarm;
+    ctx.fillRect(rx + 15, ry + rh - 12, 51, 5);
+    ctx.fillStyle = PALETTE.oak;
+    ctx.fillRect(rx + 73, ry + rh - 12, 16, 2.5);
 
-    // Items: 0-1 pillows, 2 quilt, 3 clock, 4 wall print
+    // 6 minimalist items: 0-1 pillows, 2 folded linen throw, 3 ceramic vessel, 4 bedside book, 5 geometric print
     for (var p = 0; p < 2; p++) {
       var sp = items[p];
+      var phx = rx + 21 + p * 8;
+      var phy = ry + rh - 14;
+      drawGhostSlot(ctx, phx, phy, 9, 4.5, sp);
       ctx.save();
-      ctx.translate(lerp(rx + 10 + p * 35, rx + 24 + p * 8, sp), lerp(ry + rh - 4, ry + rh - 16, sp));
-      ctx.rotate(lerp(p === 0 ? -0.7 : 0.9, -0.1, sp));
-      ctx.fillStyle = p === 0 ? PALETTE.tealSoft : '#FFFFFF';
+      ctx.translate(lerp(rx + 8 + p * 34, phx, sp), lerp(ry + rh - 3, phy, sp));
+      ctx.rotate(lerp(p === 0 ? -0.65 : 0.8, -0.06, sp));
+      ctx.fillStyle = p === 0 ? PALETTE.tealWash : '#FFFFFF';
       ctx.strokeStyle = PALETTE.inkMuted;
-      ctx.lineWidth = 0.8;
-      roundedRectPath(ctx, -5, -3, 10, 6, 2);
-      ctx.fill();
-      ctx.stroke();
+      ctx.lineWidth = 0.7;
+      ctx.fillRect(-4.5, -2.2, 9, 4.4);
+      ctx.strokeRect(-4.5, -2.2, 9, 4.4);
       ctx.restore();
     }
 
     var sq = items[2];
+    drawGhostSlot(ctx, rx + 48, ry + rh - 10, 32, 7, sq);
     ctx.save();
-    ctx.translate(lerp(rx + 42, rx + 46, sq), lerp(ry + rh - 5, ry + rh - 11.5, sq));
-    ctx.rotate(lerp(-0.25, 0, sq));
-    ctx.fillStyle = PALETTE.terracotta;
-    roundedRectPath(ctx, -17, -4.5, 34, 9, 2);
-    ctx.fill();
+    ctx.translate(lerp(rx + 42, rx + 48, sq), lerp(ry + rh - 4, ry + rh - 10, sq));
+    ctx.rotate(lerp(-0.22, 0, sq));
+    ctx.fillStyle = PALETTE.sienna;
+    ctx.fillRect(-16, -3.5, 32, 7);
     ctx.restore();
 
-    var sck = items[3];
+    var sv = items[3];
     ctx.save();
-    ctx.translate(lerp(rx + 88, rx + 81, sck), lerp(ry + rh - 17, ry + rh - 18, sck));
-    ctx.rotate(lerp(0.85, 0, sck));
-    ctx.fillStyle = PALETTE.gold;
-    ctx.beginPath();
-    ctx.arc(0, 0, 3.5, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.translate(lerp(rx + 84, rx + 81, sv), lerp(ry + rh - 3.5, ry + rh - 15.5, sv));
+    ctx.rotate(lerp(0.95, 0, sv));
+    ctx.fillStyle = PALETTE.brass;
+    ctx.fillRect(-2.2, -3, 4.4, 6);
     ctx.restore();
 
-    var spr = items[4];
+    var sb = items[4];
     ctx.save();
-    ctx.translate(rx + 40, ry + 22);
-    ctx.rotate(lerp(0.28, 0, spr));
-    ctx.fillStyle = PALETTE.wood;
-    ctx.fillRect(-7, -5.5, 14, 11);
-    ctx.fillStyle = PALETTE.goldBright;
+    ctx.translate(lerp(rx + 68, rx + 76, sb), lerp(ry + rh - 2.5, ry + rh - 14, sb));
+    ctx.rotate(lerp(-0.4, 0, sb));
+    ctx.fillStyle = PALETTE.teal;
+    ctx.fillRect(-4, -1.5, 8, 3);
+    ctx.restore();
+
+    var spr = items[5];
+    ctx.save();
+    ctx.translate(rx + 42, ry + 20);
+    ctx.rotate(lerp(0.24, 0, spr));
+    ctx.fillStyle = PALETTE.oak;
+    ctx.fillRect(-6.5, -5, 13, 10);
+    ctx.fillStyle = PALETTE.brassGlow;
     ctx.beginPath();
     ctx.arc(0, 0, 2.5, 0, Math.PI * 2);
     ctx.fill();
@@ -675,108 +644,111 @@
     ctx.restore();
   }
 
-  function drawConservatory(ctx, x, groundY, w, h, presence, roomO, items, spark, tick, reducedMotion) {
+  function drawBotanicalAtrium(ctx, x, groundY, w, h, presence, roomO, items, spark, tick, reducedMotion) {
     if (presence <= 0.02) return;
     ctx.save();
     ctx.globalAlpha = presence;
     var wallTop = groundY - h;
 
-    // Glass conservatory shell with curved roof slope meeting main cottage wall on the right
+    // Lean-to architectural steel & glass atrium meeting core wall cleanly
     ctx.beginPath();
     ctx.moveTo(x, groundY);
-    ctx.lineTo(x, wallTop + 14);
-    ctx.quadraticCurveTo(x + 12, wallTop - 18, x + w, wallTop - 20);
+    ctx.lineTo(x, wallTop + 12);
+    ctx.lineTo(x + w, wallTop - 16);
     ctx.lineTo(x + w, groundY);
     ctx.closePath();
 
     ctx.save();
     ctx.clip();
-    drawRoomAtmosphere(ctx, x, wallTop - 20, w, h + 20, roomO, spark, tick, reducedMotion);
-    // Soft greenhouse glass sky tint
-    ctx.fillStyle = roomO > 0.4 ? 'rgba(182, 214, 214, 0.34)' : 'rgba(160, 174, 174, 0.25)';
-    ctx.fillRect(x, wallTop - 20, w, h + 20);
+    drawRoomAtmosphere(ctx, x, wallTop - 16, w, h + 16, roomO, spark, tick, reducedMotion);
+    ctx.fillStyle = roomO > 0.45 ? 'rgba(220, 231, 232, 0.42)' : 'rgba(194, 200, 198, 0.28)';
+    ctx.fillRect(x, wallTop - 16, w, h + 16);
 
-    // Potting bench
-    ctx.fillStyle = PALETTE.wood;
-    ctx.fillRect(x + 10, groundY - 17, w - 20, 3.5);
-    ctx.fillRect(x + 14, groundY - 14, 3, 14);
-    ctx.fillRect(x + w - 18, groundY - 14, 3, 14);
+    // Long travertine bench
+    ctx.fillStyle = PALETTE.travertine;
+    ctx.fillRect(x + 10, groundY - 16, w - 18, 3);
+    ctx.fillRect(x + 14, groundY - 13, 3, 13);
+    ctx.fillRect(x + w - 16, groundY - 13, 3, 13);
 
-    // Items: 0-2 pots, 3 watering can, 4 hanging fern
-    var potColors = [PALETTE.sage, PALETTE.sageDark, PALETTE.gold];
+    // 5 minimalist botanical vessels: 0-2 sculptural planters, 3 brass watering vessel, 4 suspended olive planter
+    var floraColors = [PALETTE.olive, PALETTE.oliveDark, PALETTE.olive];
     for (var i = 0; i < 3; i++) {
       var sp = items[i];
+      var px = x + 19 + i * 19;
+      var py = groundY - 20;
+      drawGhostSlot(ctx, px, py, 7, 10, sp);
       ctx.save();
-      ctx.translate(
-        lerp(x + 16 + i * 20, x + 20 + i * 19, sp),
-        lerp(groundY - 4, groundY - 21, sp)
-      );
-      ctx.rotate(lerp((i % 2 === 0 ? -1 : 1) * 1.15, 0, sp));
-      ctx.fillStyle = PALETTE.terracotta;
-      ctx.fillRect(-3.5, -1, 7, 5);
-      ctx.fillStyle = potColors[i];
+      ctx.translate(lerp(x + 14 + i * 18, px, sp), lerp(groundY - 4, py, sp));
+      ctx.rotate(lerp((i % 2 === 0 ? -1 : 1) * 1.1, 0, sp));
+      ctx.fillStyle = PALETTE.sienna;
+      ctx.fillRect(-3, -1, 6, 4.5);
+      ctx.fillStyle = floraColors[i];
       ctx.beginPath();
-      ctx.arc(0, -4, 4.5, 0, Math.PI * 2);
+      ctx.moveTo(0, -10);
+      ctx.lineTo(4, -1);
+      ctx.lineTo(-4, -1);
+      ctx.closePath();
       ctx.fill();
       ctx.restore();
     }
 
     var scan = items[3];
     ctx.save();
-    ctx.translate(lerp(x + 60, x + 70, scan), lerp(groundY - 4, groundY - 21, scan));
-    ctx.rotate(lerp(-0.9, 0, scan));
-    ctx.fillStyle = PALETTE.gold;
-    ctx.fillRect(-4, -3, 8, 6);
-    ctx.strokeStyle = PALETTE.gold;
-    ctx.lineWidth = 1.4;
+    ctx.translate(lerp(x + 56, x + 72, scan), lerp(groundY - 3.5, groundY - 19, scan));
+    ctx.rotate(lerp(-0.95, 0, scan));
+    ctx.fillStyle = PALETTE.brass;
+    ctx.fillRect(-3.5, -2.5, 7, 5);
+    ctx.strokeStyle = PALETTE.brass;
+    ctx.lineWidth = 1.2;
     ctx.beginPath();
-    ctx.moveTo(4, 1);
-    ctx.lineTo(8, -3);
+    ctx.moveTo(3.5, 0.5);
+    ctx.lineTo(7, -3);
     ctx.stroke();
     ctx.restore();
 
     var sfern = items[4];
     ctx.save();
-    ctx.translate(x + 42, lerp(groundY - 8, wallTop + 6, sfern));
-    ctx.rotate(lerp(0.55, 0, sfern));
+    ctx.translate(x + 42, lerp(groundY - 7, wallTop + 10, sfern));
+    ctx.rotate(lerp(0.5, 0, sfern));
     ctx.strokeStyle = PALETTE.inkSoft;
-    ctx.lineWidth = 1;
+    ctx.lineWidth = 0.85;
     ctx.beginPath();
-    ctx.moveTo(0, -10);
+    ctx.moveTo(0, -12);
     ctx.lineTo(0, 0);
     ctx.stroke();
-    ctx.fillStyle = PALETTE.sage;
+    ctx.fillStyle = PALETTE.olive;
     ctx.beginPath();
-    ctx.arc(0, 3, 6.5, 0, Math.PI * 2);
+    ctx.arc(0, 3, 5.5, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
 
     ctx.restore();
 
-    // Mullions & Outer frame
+    // Fine steel mullions & crisp structural poché frame
     ctx.strokeStyle = PALETTE.teal;
-    ctx.lineWidth = 1.2;
+    ctx.lineWidth = 0.9;
     for (var m = 1; m <= 2; m++) {
       var mx = x + (w * m) / 3;
+      var topY = lerp(wallTop + 12, wallTop - 16, m / 3);
       ctx.beginPath();
       ctx.moveTo(mx, groundY);
-      ctx.lineTo(mx, wallTop - 10);
+      ctx.lineTo(mx, topY);
       ctx.stroke();
     }
-    ctx.strokeStyle = PALETTE.ink;
-    ctx.lineWidth = 1.8;
+
+    ctx.strokeStyle = PALETTE.poche;
+    ctx.lineWidth = 2.6;
     ctx.beginPath();
     ctx.moveTo(x, groundY);
-    ctx.lineTo(x, wallTop + 14);
-    ctx.quadraticCurveTo(x + 12, wallTop - 18, x + w, wallTop - 20);
-    ctx.lineTo(x + w, groundY);
+    ctx.lineTo(x, wallTop + 12);
+    ctx.lineTo(x + w, wallTop - 16);
     ctx.stroke();
 
-    drawBlueprintOverlay(ctx, x, wallTop - 16, w, h + 16, presence, spark);
+    drawBlueprintOverlay(ctx, x, wallTop - 14, w, h + 14, presence, spark);
     ctx.restore();
   }
 
-  function drawWorkshop(ctx, x, groundY, w, h, presence, roomO, items, spark, tick, reducedMotion) {
+  function drawAtelierWing(ctx, x, groundY, w, h, presence, roomO, items, spark, tick, reducedMotion) {
     if (presence <= 0.02) return;
     ctx.save();
     ctx.globalAlpha = presence;
@@ -787,92 +759,100 @@
     ctx.rect(x, wallTop, w, h);
     ctx.clip();
     drawRoomAtmosphere(ctx, x, wallTop, w, h, roomO, spark, tick, reducedMotion);
-    // Warm ochre workshop tint
-    ctx.fillStyle = 'rgba(217, 166, 87, 0.12)';
-    ctx.fillRect(x, wallTop, w, h);
 
-    // Pegboard & Workbench
-    ctx.fillStyle = '#D9C9B2';
-    ctx.fillRect(x + 14, wallTop + 12, 54, 22);
-    ctx.fillStyle = PALETTE.wood;
-    ctx.fillRect(x + 10, groundY - 20, w - 20, 4);
-    ctx.fillRect(x + 13, groundY - 16, 4, 16);
-    ctx.fillRect(x + w - 17, groundY - 16, 4, 16);
+    // Architectural drafting grid panel & cantilevered worktable
+    ctx.fillStyle = PALETTE.plasterShadow;
+    ctx.fillRect(x + 14, wallTop + 11, 56, 22);
+    ctx.fillStyle = PALETTE.oak;
+    ctx.fillRect(x + 10, groundY - 19, w - 20, 3);
+    ctx.fillRect(x + 13, groundY - 16, 3, 16);
+    ctx.fillRect(x + w - 16, groundY - 16, 3, 16);
 
-    // Items: 0 mallet, 1 square, 2-3 paint jars, 4 crate
-    var sm = items[0];
+    // 6 minimalist items: 0 T-square, 1 brass triangle, 2-3 pigment jars, 4 folio case, 5 rolled blueprint
+    var st = items[0];
     ctx.save();
-    ctx.translate(lerp(x + 28, x + 26, sm), lerp(groundY - 23, wallTop + 22, sm));
-    ctx.rotate(lerp(1.2, 0, sm));
-    ctx.fillStyle = PALETTE.woodDark;
-    ctx.fillRect(-1, -6, 2, 12);
-    ctx.fillStyle = PALETTE.terracotta;
-    ctx.fillRect(-4.5, -8, 9, 4.5);
-    ctx.restore();
-
-    var ssq = items[1];
-    ctx.save();
-    ctx.translate(lerp(x + 48, x + 46, ssq), lerp(groundY - 23, wallTop + 22, ssq));
-    ctx.rotate(lerp(-0.85, 0, ssq));
+    ctx.translate(lerp(x + 26, x + 25, st), lerp(groundY - 21, wallTop + 21, st));
+    ctx.rotate(lerp(1.15, 0, st));
     ctx.strokeStyle = PALETTE.teal;
-    ctx.lineWidth = 2.2;
+    ctx.lineWidth = 1.6;
     ctx.beginPath();
     ctx.moveTo(-4, -5);
     ctx.lineTo(4, -5);
-    ctx.lineTo(4, 5);
+    ctx.moveTo(0, -5);
+    ctx.lineTo(0, 6);
     ctx.stroke();
     ctx.restore();
 
-    var jarColors = [PALETTE.teal, PALETTE.terracotta];
+    var stri = items[1];
+    ctx.save();
+    ctx.translate(lerp(x + 48, x + 46, stri), lerp(groundY - 21, wallTop + 21, stri));
+    ctx.rotate(lerp(-0.8, 0, stri));
+    ctx.strokeStyle = PALETTE.brass;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(-5, 4);
+    ctx.lineTo(5, 4);
+    ctx.lineTo(-5, -5);
+    ctx.closePath();
+    ctx.stroke();
+    ctx.restore();
+
+    var jarColors = [PALETTE.teal, PALETTE.sienna];
     for (var j = 0; j < 2; j++) {
       var sj = items[2 + j];
       ctx.save();
-      ctx.translate(lerp(x + 24 + j * 38, x + 22 + j * 11, sj), lerp(groundY - 4, groundY - 24, sj));
-      ctx.rotate(lerp(j === 0 ? -1.3 : 1.1, 0, sj));
+      ctx.translate(lerp(x + 20 + j * 42, x + 22 + j * 10, sj), lerp(groundY - 3.5, groundY - 23, sj));
+      ctx.rotate(lerp(j === 0 ? -1.2 : 1.0, 0, sj));
       ctx.fillStyle = jarColors[j];
-      ctx.fillRect(-2.5, -4, 5, 8);
+      ctx.fillRect(-2.2, -3.5, 4.4, 7);
       ctx.restore();
     }
 
-    var scr = items[4];
+    var sfolio = items[4];
     ctx.save();
-    ctx.translate(lerp(x + 66, x + 64, scr), lerp(groundY - 5, groundY - 25, scr));
-    ctx.rotate(lerp(0.35, 0, scr));
-    ctx.fillStyle = PALETTE.wood;
-    ctx.fillRect(-6, -4.5, 12, 9);
-    ctx.strokeStyle = PALETTE.woodDark;
-    ctx.lineWidth = 1;
-    ctx.strokeRect(-6, -4.5, 12, 9);
+    ctx.translate(lerp(x + 68, x + 64, sfolio), lerp(groundY - 4, groundY - 23, sfolio));
+    ctx.rotate(lerp(0.32, 0, sfolio));
+    ctx.fillStyle = PALETTE.oakDark;
+    ctx.fillRect(-6, -4, 12, 8);
+    ctx.restore();
+
+    var sroll = items[5];
+    ctx.save();
+    ctx.translate(lerp(x + 36, x + 46, sroll), lerp(groundY - 3, groundY - 21, sroll));
+    ctx.rotate(lerp(-0.45, 0, sroll));
+    ctx.fillStyle = PALETTE.tealWash;
+    ctx.fillRect(-5.5, -1.5, 11, 3);
     ctx.restore();
 
     ctx.restore();
 
-    // Workshop walls
-    ctx.strokeStyle = PALETTE.ink;
-    ctx.lineWidth = 1.8;
+    // Structural poché frame
+    ctx.strokeStyle = PALETTE.poche;
+    ctx.lineWidth = 2.6;
     ctx.strokeRect(x, wallTop, w, h);
 
-    // Sawtooth North-light skylight roof (2 crisp bays)
+    // Double-bay sawtooth north-light skylight roof (matte zinc slopes + crisp clerestory glazing)
     var bayW = w / 2;
     for (var b = 0; b < 2; b++) {
       var bx = x + b * bayW;
       ctx.beginPath();
       ctx.moveTo(bx, wallTop);
-      ctx.lineTo(bx + 12, wallTop - 22);
+      ctx.lineTo(bx + 11, wallTop - 21);
       ctx.lineTo(bx + bayW, wallTop);
       ctx.closePath();
-      ctx.fillStyle = PALETTE.teal;
+      ctx.fillStyle = PALETTE.zinc;
       ctx.fill();
-      ctx.strokeStyle = PALETTE.ink;
-      ctx.lineWidth = 1.6;
+      ctx.strokeStyle = PALETTE.poche;
+      ctx.lineWidth = 2;
       ctx.stroke();
-      // Glass pane highlight
+
+      // North-facing vertical clerestory glazing strip
       ctx.beginPath();
-      ctx.moveTo(bx + 3, wallTop - 2);
-      ctx.lineTo(bx + 12, wallTop - 17);
-      ctx.lineTo(bx + 17, wallTop - 2);
+      ctx.moveTo(bx + 2.5, wallTop - 1.5);
+      ctx.lineTo(bx + 11, wallTop - 17);
+      ctx.lineTo(bx + 14.5, wallTop - 1.5);
       ctx.closePath();
-      ctx.fillStyle = PALETTE.glass;
+      ctx.fillStyle = PALETTE.tealWash;
       ctx.fill();
     }
 
@@ -880,246 +860,238 @@
     ctx.restore();
   }
 
-  function drawObservatory(ctx, centerX, roofPeakY, presence, roomO, items, spark, tick, reducedMotion) {
+  function drawSkyLanternBelvedere(ctx, centerX, roofPeakY, presence, roomO, items, spark, tick, reducedMotion) {
     if (presence <= 0.02) return;
     ctx.save();
     ctx.globalAlpha = presence;
 
     var w = 74;
-    var h = 34;
+    var h = 30;
     var x = centerX - w / 2;
-    var baseY = roofPeakY + 12;
+    var baseY = roofPeakY + 10;
     var topY = baseY - h;
 
-    // Observatory room box integrated cleanly onto the ridge
     ctx.save();
     ctx.beginPath();
     ctx.rect(x, topY, w, h);
     ctx.clip();
     drawRoomAtmosphere(ctx, x, topY, w, h, roomO, spark, tick, reducedMotion);
-    drawWindow(ctx, centerX - 10, topY + 6, 20, 20, true, roomO);
 
-    // Items: 0 telescope, 1 globe, 2-3 star atlases, 4 lantern
+    // Panoramic clerestory glazing band
+    ctx.fillStyle = roomO > 0.45 ? 'rgba(220, 231, 232, 0.55)' : 'rgba(195, 200, 198, 0.35)';
+    ctx.fillRect(x + 6, topY + 5, w - 12, h - 10);
+
+    // 5 minimalist items: 0 brass telescope, 1 celestial sphere, 2-3 star folios, 4 suspended brass light
     var st = items[0];
     ctx.save();
-    ctx.translate(lerp(x + 18, x + 22, st), lerp(baseY - 4, baseY - 12, st));
-    ctx.rotate(lerp(0.8, -0.45, st));
-    ctx.strokeStyle = PALETTE.gold;
-    ctx.lineWidth = 2.6;
+    ctx.translate(lerp(x + 18, x + 21, st), lerp(baseY - 3.5, baseY - 10, st));
+    ctx.rotate(lerp(0.75, -0.38, st));
+    ctx.strokeStyle = PALETTE.brass;
+    ctx.lineWidth = 2.2;
     ctx.beginPath();
-    ctx.moveTo(-7, 0);
-    ctx.lineTo(8, 0);
+    ctx.moveTo(-6.5, 0);
+    ctx.lineTo(7.5, 0);
     ctx.stroke();
     ctx.restore();
 
     var sg = items[1];
     ctx.save();
-    ctx.translate(lerp(x + 56, x + 54, sg), lerp(baseY - 5, baseY - 10, sg));
-    ctx.rotate(lerp(-0.9, 0, sg));
-    ctx.fillStyle = PALETTE.teal;
+    ctx.translate(lerp(x + 56, x + 55, sg), lerp(baseY - 4, baseY - 9, sg));
+    ctx.rotate(lerp(-0.85, 0, sg));
+    ctx.strokeStyle = PALETTE.teal;
+    ctx.lineWidth = 1.4;
     ctx.beginPath();
-    ctx.arc(0, -2, 4.5, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = PALETTE.woodDark;
-    ctx.fillRect(-3, 2.5, 6, 2);
+    ctx.arc(0, -1, 4, 0, Math.PI * 2);
+    ctx.stroke();
     ctx.restore();
 
     for (var a = 0; a < 2; a++) {
       var sa = items[2 + a];
       ctx.save();
-      ctx.translate(lerp(x + 32 + a * 10, x + 32 + a * 6, sa), lerp(baseY - 3, baseY - 5 - a * 3, sa));
-      ctx.rotate(lerp((a === 0 ? -0.4 : 0.5), 0, sa));
-      ctx.fillStyle = a === 0 ? PALETTE.terracotta : PALETTE.gold;
-      ctx.fillRect(-4, -1.5, 8, 3);
+      ctx.translate(lerp(x + 32 + a * 10, x + 36, sa), lerp(baseY - 2.5, baseY - 4 - a * 3, sa));
+      ctx.rotate(lerp(a === 0 ? -0.35 : 0.45, 0, sa));
+      ctx.fillStyle = a === 0 ? PALETTE.sienna : PALETTE.brass;
+      ctx.fillRect(-4, -1.3, 8, 2.6);
       ctx.restore();
     }
 
     var sln = items[4];
     ctx.save();
-    ctx.translate(centerX, lerp(baseY - 4, topY + 6, sln));
-    ctx.fillStyle = PALETTE.goldBright;
-    ctx.beginPath();
-    ctx.arc(0, 0, 3, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.translate(centerX, lerp(baseY - 4, topY + 5, sln));
+    ctx.fillStyle = PALETTE.brassGlow;
+    ctx.fillRect(-3.5, -1.5, 7, 3);
     ctx.restore();
 
     ctx.restore();
 
-    ctx.strokeStyle = PALETTE.ink;
-    ctx.lineWidth = 1.6;
+    // Slender modernist mullions + overhanging flat floating canopy roof
+    ctx.strokeStyle = PALETTE.poche;
+    ctx.lineWidth = 2;
     ctx.strokeRect(x, topY, w, h);
 
-    // Verdigris ribbed dome
+    ctx.strokeStyle = PALETTE.brass;
+    ctx.lineWidth = 0.9;
     ctx.beginPath();
-    ctx.moveTo(x - 3, topY);
-    ctx.bezierCurveTo(x - 3, topY - 28, x + 16, topY - 36, centerX, topY - 36);
-    ctx.bezierCurveTo(x + w - 16, topY - 36, x + w + 3, topY - 28, x + w + 3, topY);
-    ctx.closePath();
-    ctx.fillStyle = PALETTE.verdigris;
-    ctx.fill();
-    ctx.strokeStyle = PALETTE.ink;
-    ctx.lineWidth = 1.7;
+    ctx.moveTo(x + w * 0.33, topY);
+    ctx.lineTo(x + w * 0.33, baseY);
+    ctx.moveTo(x + w * 0.67, topY);
+    ctx.lineTo(x + w * 0.67, baseY);
     ctx.stroke();
 
-    // Dome rib highlight & brass finial
-    ctx.beginPath();
-    ctx.moveTo(centerX - 8, topY);
-    ctx.quadraticCurveTo(centerX - 6, topY - 28, centerX, topY - 35);
-    ctx.quadraticCurveTo(centerX + 6, topY - 28, centerX + 8, topY);
-    ctx.strokeStyle = 'rgba(250, 247, 242, 0.45)';
-    ctx.lineWidth = 1.2;
-    ctx.stroke();
+    // Floating cantilevered flat roof plane
+    ctx.fillStyle = PALETTE.poche;
+    ctx.fillRect(x - 8, topY - 4, w + 16, 4.5);
+    ctx.fillStyle = PALETTE.brass;
+    ctx.fillRect(x - 6, topY - 6, w + 12, 2);
 
-    ctx.strokeStyle = PALETTE.gold;
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(centerX, topY - 36);
-    ctx.lineTo(centerX, topY - 50);
-    ctx.stroke();
-    ctx.fillStyle = PALETTE.goldBright;
-    ctx.beginPath();
-    ctx.arc(centerX, topY - 44, 3, 0, Math.PI * 2);
-    ctx.fill();
-
-    drawBlueprintOverlay(ctx, x - 3, topY - 36, w + 6, h + 36, presence, spark);
+    drawBlueprintOverlay(ctx, x - 8, topY - 6, w + 16, h + 6, presence, spark);
     ctx.restore();
   }
 
-  function drawCypress(ctx, x, groundY, scale) {
+  function drawMinimalistCypress(ctx, x, groundY, heightScale) {
     ctx.save();
     ctx.translate(x, groundY);
-    ctx.scale(scale, scale);
-    ctx.fillStyle = PALETTE.woodDark;
-    ctx.fillRect(-2, -10, 4, 10);
-    ctx.fillStyle = PALETTE.sage;
-    ctx.beginPath();
-    ctx.moveTo(0, -44);
-    ctx.bezierCurveTo(9, -30, 10, -14, 5, -7);
-    ctx.lineTo(-5, -7);
-    ctx.bezierCurveTo(-10, -14, -9, -30, 0, -44);
-    ctx.closePath();
-    ctx.fill();
+    ctx.scale(heightScale, heightScale);
+    // Fine hairline trunk + clean slender geometric olive silhouette
     ctx.strokeStyle = PALETTE.inkSoft;
     ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(0, -14);
     ctx.stroke();
+
+    ctx.fillStyle = PALETTE.olive;
+    ctx.beginPath();
+    ctx.moveTo(0, -46);
+    ctx.lineTo(6.5, -12);
+    ctx.lineTo(-6.5, -12);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = PALETTE.oliveDark;
+    ctx.beginPath();
+    ctx.moveTo(0, -46);
+    ctx.lineTo(6.5, -12);
+    ctx.lineTo(0, -12);
+    ctx.closePath();
+    ctx.fill();
     ctx.restore();
   }
 
+  // --- BAUHAUS / ISOTYPE MINIMALIST ARCHITECTURAL FIGURES ---
   function drawWorker(ctx, x, groundY, role, energy, maxE, active, tired, sparkGlow) {
     var isCreative = role === 'creative';
-    var coat = isCreative ? PALETTE.terracotta : PALETTE.teal;
-    var collar = isCreative ? '#F3D5C8' : PALETTE.tealSoft;
+    var pigment = isCreative ? PALETTE.sienna : PALETTE.teal;
     var fill = clamp(energy / maxE, 0, 1);
-    var lean = tired ? 0.16 : active ? (isCreative ? -0.09 : -0.04) : 0;
+    var lean = tired ? 0.14 : active ? (isCreative ? -0.075 : -0.035) : 0;
 
     ctx.save();
-    ctx.translate(x, groundY - 34);
+    ctx.translate(x, groundY);
     ctx.rotate(lean);
 
-    // Subtle spark aura around Creative during surge
+    // Subtle concentric brass inspiration halo when Creative is sparking
     if (isCreative && sparkGlow > 0.05) {
       ctx.save();
-      ctx.strokeStyle = 'rgba(201, 148, 62, ' + (sparkGlow * 0.55).toFixed(3) + ')';
-      ctx.lineWidth = 1.5;
-      ctx.setLineDash([4, 4]);
+      ctx.strokeStyle = 'rgba(185, 133, 50, ' + (sparkGlow * 0.52).toFixed(3) + ')';
+      ctx.lineWidth = 1.1;
+      ctx.setLineDash([3, 3]);
       ctx.beginPath();
-      ctx.arc(0, -4, 31, 0, Math.PI * 2);
+      ctx.arc(0, -34, 28, 0, Math.PI * 2);
       ctx.stroke();
       ctx.restore();
     }
 
-    // Coat
-    ctx.fillStyle = coat;
-    ctx.strokeStyle = PALETTE.ink;
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.moveTo(-19, 34);
-    ctx.lineTo(-14, -6);
-    ctx.lineTo(14, -8);
-    ctx.lineTo(19, 34);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-
-    // Collar
-    ctx.fillStyle = collar;
-    ctx.beginPath();
-    ctx.moveTo(-7, -7);
-    ctx.lineTo(7, -8);
-    ctx.lineTo(3, 5);
-    ctx.lineTo(-3, 4);
-    ctx.closePath();
-    ctx.fill();
-
-    // Head
-    ctx.fillStyle = '#F2E6D8';
-    ctx.beginPath();
-    ctx.arc(0, -20, 10, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-
-    // Hair / Cap
-    ctx.fillStyle = isCreative ? '#3B3531' : '#4A433E';
+    // Minimalist geometric monolith body
+    ctx.fillStyle = pigment;
     ctx.beginPath();
     if (isCreative) {
-      ctx.moveTo(-10, -23);
-      ctx.lineTo(-3, -34);
-      ctx.lineTo(11, -29);
-      ctx.lineTo(9, -20);
-      ctx.closePath();
+      // Dynamic architectural trapezoid
+      ctx.moveTo(-13, 0);
+      ctx.lineTo(-9.5, -42);
+      ctx.lineTo(9.5, -42);
+      ctx.lineTo(13, 0);
     } else {
-      ctx.arc(0, -21, 10, Math.PI, 0, false);
-      ctx.lineTo(10, -25);
-      ctx.lineTo(-10, -25);
-      ctx.closePath();
+      // Poised vertical column silhouette
+      ctx.moveTo(-11, 0);
+      ctx.lineTo(-11, -42);
+      ctx.lineTo(11, -42);
+      ctx.lineTo(11, 0);
     }
+    ctx.closePath();
     ctx.fill();
 
-    // Mini chest gauge
-    ctx.fillStyle = 'rgba(43, 41, 39, 0.2)';
-    roundedRectPath(ctx, -6.5, 7, 13, 19, 2);
+    // Negative-space internal energy slot
+    ctx.fillStyle = 'rgba(247, 243, 236, 0.24)';
+    ctx.fillRect(-3.5, -35, 7, 27);
+    ctx.fillStyle = active ? '#FFFFFF' : 'rgba(247, 243, 236, 0.85)';
+    var slotH = Math.max(0, 27 * fill);
+    ctx.fillRect(-3.5, -8 - slotH, 7, slotH);
+
+    // Minimalist geometric circle head
+    ctx.fillStyle = PALETTE.poche;
+    ctx.beginPath();
+    ctx.arc(0, -53, 7.2, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = active ? '#FFFFFF' : 'rgba(250, 247, 242, 0.78)';
-    var innerH = Math.max(0, 16 * fill);
-    roundedRectPath(ctx, -5, 8.5 + (16 - innerH), 10, innerH, 1);
-    ctx.fill();
+
+    // Archetype geometric crown motif (horizontal datum bar vs diagonal Cat-hat prism bar)
+    ctx.fillStyle = pigment;
+    if (isCreative) {
+      ctx.beginPath();
+      ctx.moveTo(-9, -61);
+      ctx.lineTo(7, -69);
+      ctx.lineTo(8.5, -66);
+      ctx.lineTo(-7.5, -58);
+      ctx.closePath();
+      ctx.fill();
+    } else {
+      ctx.fillRect(-9, -63.5, 18, 2.8);
+    }
 
     ctx.restore();
   }
 
-  function drawVerticalGauge(ctx, x, y, w, h, value, maxVal, markerVal, markerLabel, fillColor, title, alignLeft) {
+  function drawArchitecturalGauge(ctx, x, y, w, h, value, maxVal, markerVal, markerLabel, fillColor, title, alignLeft) {
     ctx.save();
-    ctx.font = '600 10px system-ui, -apple-system, sans-serif';
+    ctx.font = '600 9.5px system-ui, -apple-system, sans-serif';
     ctx.fillStyle = PALETTE.inkSoft;
     ctx.textAlign = 'center';
-    ctx.fillText(title, x + w / 2, y - 9);
+    ctx.fillText(title.toUpperCase(), x + w / 2, y - 10);
 
-    // Recessed gauge track
-    ctx.fillStyle = '#EAE3D7';
-    ctx.strokeStyle = '#CFC4B2';
-    ctx.lineWidth = 1;
-    roundedRectPath(ctx, x, y, w, h, 3);
-    ctx.fill();
+    // Clean architectural channel
+    ctx.fillStyle = '#EAE3D6';
+    ctx.fillRect(x, y, w, h);
+    ctx.strokeStyle = '#C9BFAE';
+    ctx.lineWidth = 0.85;
+    ctx.strokeRect(x, y, w, h);
+
+    // Subtle ruler graduation ticks
+    ctx.strokeStyle = 'rgba(44, 41, 36, 0.18)';
+    ctx.lineWidth = 0.7;
+    ctx.beginPath();
+    for (var t = 1; t <= 4; t++) {
+      var ty = y + (h * t) / 5;
+      ctx.moveTo(x, ty);
+      ctx.lineTo(x + 3.5, ty);
+    }
     ctx.stroke();
 
     var fillRatio = clamp(value / maxVal, 0, 1);
-    var fillH = fillRatio * (h - 4);
+    var fillH = fillRatio * h;
     if (fillH > 0.5) {
       ctx.fillStyle = fillColor;
-      roundedRectPath(ctx, x + 2, y + h - 2 - fillH, w - 4, fillH, 2);
-      ctx.fill();
+      ctx.fillRect(x + 1.5, y + h - fillH, w - 3, fillH);
     }
 
     if (typeof markerVal === 'number') {
       var my = y + h - clamp(markerVal / maxVal, 0, 1) * h;
-      ctx.strokeStyle = PALETTE.ink;
-      ctx.lineWidth = 1.6;
+      ctx.strokeStyle = PALETTE.poche;
+      ctx.lineWidth = 1.4;
       ctx.beginPath();
       ctx.moveTo(x - 4, my);
       ctx.lineTo(x + w + 4, my);
       ctx.stroke();
 
-      ctx.font = '600 9.5px system-ui, -apple-system, sans-serif';
+      ctx.font = '600 9px system-ui, -apple-system, sans-serif';
       ctx.fillStyle = PALETTE.ink;
       if (alignLeft) {
         ctx.textAlign = 'right';
@@ -1135,12 +1107,12 @@
 
   function drawActionArc(ctx, x1, y1, cx, cy, x2, y2, isSpark, tick, reducedMotion) {
     ctx.save();
-    ctx.strokeStyle = isSpark ? PALETTE.gold : PALETTE.teal;
-    ctx.lineWidth = isSpark ? 2.6 : 1.8;
-    ctx.globalAlpha = isSpark ? 0.85 : 0.65;
-    ctx.setLineDash(isSpark ? [6, 5] : [4, 4]);
+    ctx.strokeStyle = isSpark ? PALETTE.brass : PALETTE.teal;
+    ctx.lineWidth = isSpark ? 2.1 : 1.35;
+    ctx.globalAlpha = isSpark ? 0.85 : 0.6;
+    ctx.setLineDash(isSpark ? [5, 4] : [3, 4]);
     if (!reducedMotion) {
-      ctx.lineDashOffset = -(tick * (isSpark ? 36 : 18));
+      ctx.lineDashOffset = -(tick * (isSpark ? 42 : 22));
     }
     ctx.beginPath();
     ctx.moveTo(x1, y1);
@@ -1148,27 +1120,51 @@
     ctx.stroke();
     ctx.setLineDash([]);
 
-    ctx.fillStyle = isSpark ? PALETTE.goldBright : PALETTE.teal;
+    ctx.fillStyle = isSpark ? PALETTE.brassGlow : PALETTE.teal;
     ctx.beginPath();
-    ctx.arc(x2, y2, isSpark ? 4.2 : 3, 0, Math.PI * 2);
+    ctx.arc(x2, y2, isSpark ? 3.5 : 2.5, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
   }
 
-  /**
-   * Main scene drawer.
-   * config: {
-   *   vis,
-   *   stressed: bool,
-   *   mode: 'house' | 'solo' | 'team',
-   *   worker1: { role, E, eOn, active, u } | null,
-   *   worker2: { role, E, eOn, active, u } | null,
-   *   dO: number,
-   *   vCrit: number,
-   *   showVelocityMeter: bool,
-   *   reducedMotion: bool
-   * }
-   */
+  function drawHorizontalSparkBadge(ctx, cx, y, dOPos, vCrit, isSparking) {
+    ctx.save();
+    var barW = 152;
+    var barH = 6;
+    var x = cx - barW / 2;
+    var maxPace = 42;
+
+    ctx.font = '600 9.5px system-ui, -apple-system, sans-serif';
+    ctx.textAlign = 'right';
+    ctx.fillStyle = PALETTE.inkSoft;
+    ctx.fillText('TIDYING PACE', x - 10, y + 6);
+
+    ctx.fillStyle = '#EAE3D6';
+    ctx.fillRect(x, y, barW, barH);
+    ctx.strokeStyle = '#C9BFAE';
+    ctx.lineWidth = 0.8;
+    ctx.strokeRect(x, y, barW, barH);
+
+    var fillW = clamp(dOPos / maxPace, 0, 1) * barW;
+    if (fillW > 0.5) {
+      ctx.fillStyle = isSparking ? PALETTE.brassGlow : PALETTE.teal;
+      ctx.fillRect(x, y, fillW, barH);
+    }
+
+    var critX = x + (vCrit / maxPace) * barW;
+    ctx.strokeStyle = PALETTE.poche;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(critX, y - 3);
+    ctx.lineTo(critX, y + barH + 3);
+    ctx.stroke();
+
+    ctx.textAlign = 'left';
+    ctx.fillStyle = isSparking ? PALETTE.brass : PALETTE.inkMuted;
+    ctx.fillText(isSparking ? 'SPARKING' : 'SPARK LINE', x + barW + 10, y + 6);
+    ctx.restore();
+  }
+
   function drawScene(canvas, config) {
     if (!canvas) return;
     var ctx = setupCanvas(canvas, LOGICAL_W, LOGICAL_H);
@@ -1176,72 +1172,74 @@
     var reduced = !!config.reducedMotion;
 
     ctx.clearRect(0, 0, LOGICAL_W, LOGICAL_H);
+    drawDraftingPaper(ctx);
 
-    // Subtle paper grain wash
-    ctx.fillStyle = PALETTE.paper;
-    ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
-
-    // Ambient golden aura behind house during rapid dO/dt > vCrit spark
+    // Subtle brushed brass ambient aura behind pavilion during dO/dt > vCrit spark
     if (vis.spark > 0.03) {
-      var aura = ctx.createRadialGradient(320, 195, 25, 320, 195, 220);
-      aura.addColorStop(0, 'rgba(223, 173, 82, ' + (vis.spark * 0.24).toFixed(3) + ')');
-      aura.addColorStop(1, 'rgba(223, 173, 82, 0)');
+      var aura = ctx.createRadialGradient(320, 195, 24, 320, 195, 225);
+      aura.addColorStop(0, 'rgba(219, 167, 78, ' + (vis.spark * 0.22).toFixed(3) + ')');
+      aura.addColorStop(1, 'rgba(219, 167, 78, 0)');
       ctx.fillStyle = aura;
       ctx.fillRect(60, 20, 520, 270);
     }
 
-    // Ground strip & continuous foundation plinth
-    ctx.fillStyle = config.stressed ? '#E6CCC4' : '#EAE3D7';
-    roundedRectPath(ctx, 28, GROUND_Y, 584, 14, 3);
-    ctx.fill();
+    // Minimalist architectural ground datum & soft lawn wash
+    ctx.fillStyle = config.stressed ? 'rgba(184, 83, 52, 0.12)' : 'rgba(216, 207, 192, 0.35)';
+    ctx.fillRect(26, GROUND_Y, 588, 10);
+    ctx.strokeStyle = PALETTE.ink;
+    ctx.lineWidth = 0.9;
+    ctx.beginPath();
+    ctx.moveTo(26, GROUND_Y);
+    ctx.lineTo(614, GROUND_Y);
+    ctx.stroke();
 
-    // Flanking garden cypresses (slide smoothly outward when side wings grow)
-    var leftTreeX = lerp(194, 114, vis.wing3);
-    var rightTreeX = lerp(444, 528, vis.wing4);
-    drawCypress(ctx, leftTreeX, GROUND_Y, 0.92);
-    drawCypress(ctx, rightTreeX, GROUND_Y, 0.85);
+    // Slender architectural cypresses (slide smoothly outward as side wings expand)
+    var leftTreeX = lerp(192, 114, vis.wing3);
+    var rightTreeX = lerp(448, 528, vis.wing4);
+    drawMinimalistCypress(ctx, leftTreeX, GROUND_Y, 0.95);
+    drawMinimalistCypress(ctx, rightTreeX, GROUND_Y, 0.86);
 
-    // Continuous stepped stone foundation directly under active wings
-    var plinthLeft = lerp(214, 130, vis.wing3);
-    var plinthRight = lerp(426, 514, vis.wing4);
-    ctx.fillStyle = PALETTE.stone;
-    ctx.strokeStyle = PALETTE.stoneLine;
-    ctx.lineWidth = 1.2;
-    ctx.fillRect(plinthLeft, GROUND_Y - 5, plinthRight - plinthLeft, 6);
-    ctx.strokeRect(plinthLeft, GROUND_Y - 5, plinthRight - plinthLeft, 6);
+    // Continuous stepped travertine foundation plinth directly under active volumes
+    var plinthLeft = lerp(212, 128, vis.wing3);
+    var plinthRight = lerp(428, 514, vis.wing4);
+    ctx.fillStyle = PALETTE.travertine;
+    ctx.fillRect(plinthLeft, GROUND_Y - 5, plinthRight - plinthLeft, 5);
+    ctx.strokeStyle = PALETTE.travertineLine;
+    ctx.lineWidth = 0.9;
+    ctx.strokeRect(plinthLeft, GROUND_Y - 5, plinthRight - plinthLeft, 5);
 
-    // Core center coordinates
-    var coreX = 218;
-    var coreW = 204;
-    var roomW = 102;
-    var groundFloorH = 64;
-    var groundTopY = GROUND_Y - groundFloorH; // 214
-    var secondFloorH = 62;
+    // Core Pavilion geometry
+    var coreX = 216;
+    var coreW = 208;
+    var bayW = 104;
+    var groundFloorH = 66;
+    var groundTopY = GROUND_Y - groundFloorH; // 212
+    var secondFloorH = 64;
     var activeSecondH = secondFloorH * vis.wing2;
-    var topCoreY = groundTopY - activeSecondH; // smoothly glides from 214 -> 152
+    var topCoreY = groundTopY - activeSecondH; // 212 -> 148
 
     var roomTargets = computeRoomTargets(vis.O, vis.P);
 
-    // Over-ambitious expansion blueprints looming outside if P > 60
+    // Overambitious blueprint ghosts looming outside if P > 60
     if (vis.overCap > 0.5) {
-      var extraAlpha = clamp(vis.overCap / 30, 0, 0.65);
+      var extraAlpha = clamp(vis.overCap / 30, 0, 0.6);
       ctx.save();
       ctx.globalAlpha = extraAlpha;
-      ctx.strokeStyle = PALETTE.gold;
-      ctx.lineWidth = 1.1;
+      ctx.strokeStyle = PALETTE.brass;
+      ctx.lineWidth = 0.95;
       ctx.setLineDash([4, 4]);
       ctx.strokeRect(102, 198, 28, 80);
       ctx.strokeRect(514, 198, 28, 80);
       ctx.restore();
     }
 
-    // Wing 3: Left Glass Conservatory
-    drawConservatory(
+    // Wing 3: West Botanical Atrium
+    drawBotanicalAtrium(
       ctx,
-      132,
+      130,
       GROUND_Y,
       86,
-      60,
+      62,
       vis.wing3,
       roomTargets.conservatory,
       vis.items.conservatory,
@@ -1250,13 +1248,13 @@
       reduced
     );
 
-    // Wing 4: Right Artisan Workshop
-    drawWorkshop(
+    // Wing 4: East North-Light Atelier
+    drawAtelierWing(
       ctx,
-      422,
+      424,
       GROUND_Y,
-      90,
-      64,
+      88,
+      66,
       vis.wing4,
       roomTargets.workshop,
       vis.items.workshop,
@@ -1265,54 +1263,47 @@
       reduced
     );
 
-    // Wing 1: Ground Cottage (Kitchen + Living Room)
-    drawKitchen(ctx, coreX, groundTopY, roomW, groundFloorH, roomTargets.kitchen, vis.items.kitchen, vis.spark, vis.tick, reduced);
-    drawLivingRoom(ctx, coreX + roomW, groundTopY, roomW, groundFloorH, roomTargets.living, vis.items.living, vis.spark, vis.tick, reduced);
+    // Volume 1: Core Pavilion Ground Bays
+    drawKitchenBay(ctx, coreX, groundTopY, bayW, groundFloorH, roomTargets.kitchen, vis.items.kitchen, vis.spark, vis.tick, reduced);
+    drawLivingBay(ctx, coreX + bayW, groundTopY, bayW, groundFloorH, roomTargets.living, vis.items.living, vis.spark, vis.tick, reduced);
 
-    // Wing 2: Upper Study & Bedroom (slides cleanly upward beneath the rising roof)
+    // Volume 2: Upper Study & Sanctuary Mezzanine
     if (vis.wing2 > 0.02) {
       ctx.save();
       ctx.globalAlpha = vis.wing2;
-      drawStudy(ctx, coreX, topCoreY, roomW, activeSecondH, roomTargets.study, vis.items.study, vis.spark, vis.tick, reduced);
-      drawBedroom(ctx, coreX + roomW, topCoreY, roomW, activeSecondH, roomTargets.bedroom, vis.items.bedroom, vis.spark, vis.tick, reduced);
+      drawStudyMezzanine(ctx, coreX, topCoreY, bayW, activeSecondH, roomTargets.study, vis.items.study, vis.spark, vis.tick, reduced);
+      drawSanctuaryMezzanine(ctx, coreX + bayW, topCoreY, bayW, activeSecondH, roomTargets.bedroom, vis.items.bedroom, vis.spark, vis.tick, reduced);
       ctx.restore();
     }
 
-    // Core Cutaway Architectural Frame & Interior Divider
-    ctx.strokeStyle = PALETTE.ink;
-    ctx.lineWidth = 2;
+    // Architectural Poché Section Cut Walls & Floor Slab
+    ctx.strokeStyle = PALETTE.poche;
+    ctx.lineWidth = 3.4;
     ctx.strokeRect(coreX, topCoreY, coreW, GROUND_Y - topCoreY);
-    ctx.lineWidth = 1.6;
-    ctx.beginPath();
-    // Vertical center wall
-    ctx.moveTo(coreX + roomW, topCoreY);
-    ctx.lineTo(coreX + roomW, GROUND_Y);
-    // Horizontal floor joist when 2nd floor exists
+
+    ctx.fillStyle = PALETTE.poche;
+    // Slender interior structural column
+    ctx.fillRect(coreX + bayW - 1.25, topCoreY, 2.5, GROUND_Y - topCoreY);
+    // Mid-level horizontal floor slab when Volume 2 exists
     if (vis.wing2 > 0.02) {
-      ctx.moveTo(coreX, groundTopY);
-      ctx.lineTo(coreX + coreW, groundTopY);
+      ctx.fillRect(coreX, groundTopY - 1.5, coreW, 3.2);
     }
-    ctx.stroke();
 
     if (vis.wing2 > 0.02 && vis.wing2 < 0.97) {
       drawBlueprintOverlay(ctx, coreX, topCoreY, coreW, activeSecondH, vis.wing2, vis.spark);
     }
 
-    // Adaptive Pitched Terracotta Roof & Chimney (ALWAYS crowns topCoreY cleanly!)
-    var roofPeakY = topCoreY - 40;
-    // Chimney tucked neatly behind roof slope on right
-    var chimX = coreX + coreW - 38;
-    ctx.fillStyle = PALETTE.roofDark;
-    ctx.strokeStyle = PALETTE.ink;
-    ctx.lineWidth = 1.5;
-    ctx.fillRect(chimX, roofPeakY + 4, 14, 24);
-    ctx.strokeRect(chimX, roofPeakY + 4, 14, 24);
-    ctx.fillStyle = PALETTE.plaster;
-    ctx.fillRect(chimX - 2, roofPeakY + 2, 18, 4);
-    ctx.strokeRect(chimX - 2, roofPeakY + 2, 18, 4);
+    // Adaptive Modernist Cantilevered Gable Roof Slab (ALWAYS crowns topCoreY cleanly!)
+    var roofPeakY = topCoreY - 36;
+    // Minimalist architectural flue behind right roof slope
+    var flueX = coreX + coreW - 34;
+    ctx.fillStyle = PALETTE.poche;
+    ctx.fillRect(flueX, roofPeakY + 3, 10, 22);
+    ctx.fillStyle = PALETTE.travertine;
+    ctx.fillRect(flueX - 1.5, roofPeakY + 1, 13, 2.5);
 
-    // Wing 5: Observatory Cupola sits cleanly straddling the ridge peak
-    drawObservatory(
+    // Volume 5: Rooftop Sky-Lantern Belvedere straddling peak
+    drawSkyLanternBelvedere(
       ctx,
       320,
       roofPeakY,
@@ -1324,66 +1315,62 @@
       reduced
     );
 
-    // Pitched Roof Polygon
+    // Modernist terracotta roof deck + crisp dark poché soffit eaves
     ctx.beginPath();
-    ctx.moveTo(coreX - 10, topCoreY + 2);
+    ctx.moveTo(coreX - 12, topCoreY + 1);
     ctx.lineTo(320, roofPeakY);
-    ctx.lineTo(coreX + coreW + 10, topCoreY + 2);
+    ctx.lineTo(coreX + coreW + 12, topCoreY + 1);
     ctx.closePath();
-    ctx.fillStyle = PALETTE.roof;
+    ctx.fillStyle = PALETTE.sienna;
     ctx.fill();
-    ctx.strokeStyle = PALETTE.ink;
-    ctx.lineWidth = 1.8;
-    ctx.stroke();
 
-    // Subtle roof ridge & tile trim lines
-    ctx.strokeStyle = PALETTE.roofLight;
-    ctx.lineWidth = 1.2;
+    ctx.strokeStyle = PALETTE.poche;
+    ctx.lineWidth = 2.6;
     ctx.beginPath();
-    ctx.moveTo(coreX + 4, topCoreY - 3);
-    ctx.lineTo(320, roofPeakY + 4);
-    ctx.lineTo(coreX + coreW - 4, topCoreY - 3);
+    ctx.moveTo(coreX - 13, topCoreY + 1);
+    ctx.lineTo(320, roofPeakY);
+    ctx.lineTo(coreX + coreW + 13, topCoreY + 1);
     ctx.stroke();
 
     // --- WORKERS, GAUGES & EFFORT ARCS ---
     var dOPos = Math.max(0, config.dO || 0);
-    var vCrit = config.vCrit || 11;
+    var vCrit = config.vCrit || 16;
     var isSparking = dOPos > vCrit;
 
     if (config.mode === 'solo' && config.worker1) {
       var w1 = config.worker1;
-      drawVerticalGauge(
+      drawArchitecturalGauge(
         ctx,
         16,
         92,
-        16,
+        14,
         160,
         w1.E,
         42,
         w1.eOn,
-        'Starts',
-        w1.role === 'creative' ? PALETTE.terracotta : PALETTE.teal,
+        'STARTS',
+        w1.role === 'creative' ? PALETTE.sienna : PALETTE.teal,
         'Tank',
         false
       );
       drawWorker(ctx, 78, GROUND_Y, w1.role, w1.E, 42, w1.active, config.stressed, vis.spark);
 
       if (w1.active) {
-        drawActionArc(ctx, 98, GROUND_Y - 40, 178, isSparking ? 120 : 185, 232, 232, isSparking, vis.tick, reduced);
+        drawActionArc(ctx, 96, GROUND_Y - 40, 178, isSparking ? 124 : 186, 228, 234, isSparking, vis.tick, reduced);
       }
 
       if (config.showVelocityMeter) {
-        drawVerticalGauge(
+        drawArchitecturalGauge(
           ctx,
-          594,
+          596,
           92,
-          16,
+          14,
           160,
           dOPos,
-          28,
+          36,
           vCrit,
-          'Spark',
-          isSparking ? PALETTE.goldBright : PALETTE.teal,
+          'SPARK',
+          isSparking ? PALETTE.brassGlow : PALETTE.teal,
           'Pace',
           true
         );
@@ -1391,90 +1378,49 @@
     } else if (config.mode === 'team') {
       if (config.worker1) {
         var tw1 = config.worker1;
-        drawVerticalGauge(
+        drawArchitecturalGauge(
           ctx,
           14,
           104,
-          13,
+          12,
           148,
           tw1.E,
           42,
           tw1.eOn,
-          'Starts',
-          tw1.role === 'creative' ? PALETTE.terracotta : PALETTE.teal,
+          'STARTS',
+          tw1.role === 'creative' ? PALETTE.sienna : PALETTE.teal,
           'Tank',
           false
         );
         drawWorker(ctx, 68, GROUND_Y, tw1.role, tw1.E, 42, tw1.active, config.stressed, tw1.role === 'creative' ? vis.spark : 0);
         if (tw1.active) {
-          drawActionArc(ctx, 88, GROUND_Y - 40, 160, isSparking ? 126 : 192, 232, 232, isSparking, vis.tick, reduced);
+          drawActionArc(ctx, 86, GROUND_Y - 40, 160, isSparking ? 128 : 192, 228, 234, isSparking, vis.tick, reduced);
         }
       }
       if (config.worker2) {
         var tw2 = config.worker2;
-        drawVerticalGauge(
+        drawArchitecturalGauge(
           ctx,
-          613,
+          614,
           104,
-          13,
+          12,
           148,
           tw2.E,
           42,
           tw2.eOn,
-          'Starts',
-          tw2.role === 'creative' ? PALETTE.terracotta : PALETTE.teal,
+          'STARTS',
+          tw2.role === 'creative' ? PALETTE.sienna : PALETTE.teal,
           'Tank',
           true
         );
         drawWorker(ctx, 572, GROUND_Y, tw2.role, tw2.E, 42, tw2.active, config.stressed, tw2.role === 'creative' ? vis.spark : 0);
         if (tw2.active) {
-          drawActionArc(ctx, 552, GROUND_Y - 40, 480, isSparking ? 126 : 192, 408, 232, isSparking, vis.tick, reduced);
+          drawActionArc(ctx, 554, GROUND_Y - 40, 480, isSparking ? 128 : 192, 412, 234, isSparking, vis.tick, reduced);
         }
       }
 
-      // Compact horizontal Pace/Spark indicator centered at top
-      drawHorizontalSparkBadge(ctx, 320, 22, dOPos, vCrit, isSparking);
+      drawHorizontalSparkBadge(ctx, 320, 20, dOPos, vCrit, isSparking);
     }
-  }
-
-  function drawHorizontalSparkBadge(ctx, cx, y, dOPos, vCrit, isSparking) {
-    ctx.save();
-    var barW = 148;
-    var barH = 8;
-    var x = cx - barW / 2;
-    var maxPace = 32;
-
-    ctx.font = '600 10px system-ui, -apple-system, sans-serif';
-    ctx.textAlign = 'right';
-    ctx.fillStyle = PALETTE.inkSoft;
-    ctx.fillText('Tidying pace', x - 8, y + 7);
-
-    ctx.fillStyle = '#EAE3D7';
-    ctx.strokeStyle = '#CFC4B2';
-    ctx.lineWidth = 1;
-    roundedRectPath(ctx, x, y, barW, barH, 4);
-    ctx.fill();
-    ctx.stroke();
-
-    var fillW = clamp(dOPos / maxPace, 0, 1) * barW;
-    if (fillW > 0.5) {
-      ctx.fillStyle = isSparking ? PALETTE.goldBright : PALETTE.teal;
-      roundedRectPath(ctx, x, y, fillW, barH, 4);
-      ctx.fill();
-    }
-
-    var critX = x + (vCrit / maxPace) * barW;
-    ctx.strokeStyle = PALETTE.ink;
-    ctx.lineWidth = 1.6;
-    ctx.beginPath();
-    ctx.moveTo(critX, y - 3);
-    ctx.lineTo(critX, y + barH + 3);
-    ctx.stroke();
-
-    ctx.textAlign = 'left';
-    ctx.fillStyle = isSparking ? '#A36F1B' : PALETTE.inkMuted;
-    ctx.fillText(isSparking ? 'Sparking!' : 'Spark line', x + barW + 8, y + 7);
-    ctx.restore();
   }
 
   function drawSparkline(canvas, historyPoints) {
@@ -1484,16 +1430,26 @@
     var ctx = setupCanvas(canvas, w, h);
     ctx.clearRect(0, 0, w, h);
 
-    ctx.fillStyle = '#F3EFE6';
-    roundedRectPath(ctx, 0, 0, w, h, 4);
+    ctx.fillStyle = '#EFE9DE';
+    roundedRectPath(ctx, 0, 0, w, h, 3);
     ctx.fill();
+
+    // Hairline horizontal reference grid
+    ctx.strokeStyle = 'rgba(44, 41, 36, 0.06)';
+    ctx.lineWidth = 0.75;
+    ctx.beginPath();
+    ctx.moveTo(14, h * 0.35);
+    ctx.lineTo(w - 14, h * 0.35);
+    ctx.moveTo(14, h * 0.7);
+    ctx.lineTo(w - 14, h * 0.7);
+    ctx.stroke();
 
     if (!historyPoints || historyPoints.length < 2) return;
 
     var padL = 14;
     var padR = 14;
-    var padT = 12;
-    var padB = 14;
+    var padT = 14;
+    var padB = 12;
     var plotW = w - padL - padR;
     var plotH = h - padT - padB;
 
@@ -1511,7 +1467,7 @@
       return padT + (1 - clamp(val / maxVal, 0, 1)) * plotH;
     };
 
-    // Soft terracotta fill between P and O (Mess)
+    // Shaded Mess band (P - O)
     ctx.beginPath();
     for (var j = 0; j < n; j++) {
       var px = getX(j);
@@ -1523,10 +1479,10 @@
       ctx.lineTo(getX(k), getY(historyPoints[k].O));
     }
     ctx.closePath();
-    ctx.fillStyle = 'rgba(200, 100, 67, 0.14)';
+    ctx.fillStyle = 'rgba(184, 83, 52, 0.13)';
     ctx.fill();
 
-    // Capacity P line (Gold)
+    // Capacity P line
     ctx.beginPath();
     for (var pIdx = 0; pIdx < n; pIdx++) {
       var ppx = getX(pIdx);
@@ -1534,11 +1490,11 @@
       if (pIdx === 0) ctx.moveTo(ppx, ppy);
       else ctx.lineTo(ppx, ppy);
     }
-    ctx.strokeStyle = PALETTE.gold;
-    ctx.lineWidth = 1.8;
+    ctx.strokeStyle = PALETTE.brass;
+    ctx.lineWidth = 1.6;
     ctx.stroke();
 
-    // Order O line (Teal)
+    // Order O line
     ctx.beginPath();
     for (var oIdx = 0; oIdx < n; oIdx++) {
       var opx = getX(oIdx);
@@ -1547,17 +1503,16 @@
       else ctx.lineTo(opx, opy);
     }
     ctx.strokeStyle = PALETTE.teal;
-    ctx.lineWidth = 2.2;
+    ctx.lineWidth = 2.0;
     ctx.stroke();
 
-    // Tiny legend top-left
-    ctx.font = '600 9.5px system-ui, -apple-system, sans-serif';
-    ctx.fillStyle = PALETTE.gold;
-    ctx.fillText('Capacity', padL + 4, 11);
+    ctx.font = '600 9px system-ui, -apple-system, sans-serif';
+    ctx.fillStyle = PALETTE.brass;
+    ctx.fillText('CAPACITY', padL + 2, 11);
     ctx.fillStyle = PALETTE.teal;
-    ctx.fillText('Order', padL + 56, 11);
-    ctx.fillStyle = PALETTE.terracotta;
-    ctx.fillText('Mess (shaded)', padL + 94, 11);
+    ctx.fillText('ORDER', padL + 58, 11);
+    ctx.fillStyle = PALETTE.sienna;
+    ctx.fillText('MESS', padL + 100, 11);
   }
 
   global.HouseRenderer = {

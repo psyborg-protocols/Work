@@ -1,15 +1,15 @@
 :root {
-  --paper: #FAF7F2;
-  --paper-card: #F3EFE6;
-  --paper-btn: #EFE9DE;
-  --paper-btn-hover: #E4DDD0;
-  --ink: #2B2927;
-  --ink-soft: #57534E;
-  --ink-muted: #766F66;
-  --border-soft: #E6DFD3;
-  --teal: #3D7A8A;
-  --terracotta: #C86443;
-  --gold: #A97926;
+  --paper: #F7F3EC;
+  --paper-card: #EFE9DE;
+  --paper-btn: #EAE3D6;
+  --paper-btn-hover: #DFD7C8;
+  --ink: #2C2924;
+  --ink-soft: #5A554E;
+  --ink-muted: #756E64;
+  --border-soft: #E2DBD0;
+  --teal: #2F5E6B;
+  --terracotta: #B85334;
+  --gold: #A97723;
   --crimson: #A85751;
 }
 
@@ -340,7 +340,7 @@ input[type='range'].paper-slider {
   --slider-track-radius: 999px;
   --slider-thumb-radius: 50%;
   --slider-track-color: #8A8277;
-  --slider-fill-color: #3D7A8A;
+  --slider-fill-color: #2F5E6B;
   --slider-thumb-color: var(--slider-fill-color);
   --slider-direction: to right;
   --attr-min: 0;

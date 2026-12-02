@@ -126,7 +126,7 @@
   var p1 = {
     fixedP: 28,
     O: 28,
-    hold: 60,
+    hold: 22,
     paused: false,
     vis: House.createVisualState(28, 28)
   };
@@ -143,7 +143,7 @@
 
   p1RestoreBtn.addEventListener('click', function () {
     p1.O = p1.fixedP;
-    p1.hold = 60;
+    p1.hold = 22;
     p1.paused = false;
     p1PauseBtn.textContent = 'Pause';
     updateP1Readout();
@@ -175,7 +175,7 @@
 
   var p2 = {
     state: Sim.createTeamState(null, null, 16, 16),
-    hold: 55,
+    hold: 22,
     paused: false,
     vis: House.createVisualState(16, 16)
   };
@@ -186,7 +186,7 @@
       p2ScaleBtns[i].setAttribute('aria-pressed', val === scale ? 'true' : 'false');
     }
     p2.state = Sim.createTeamState(null, null, scale, scale);
-    p2.hold = 55;
+    p2.hold = 22;
     p2.paused = false;
     p2PauseBtn.textContent = 'Pause';
     updateP2Readout();
@@ -230,7 +230,7 @@
   };
 
   p3MessBtn.addEventListener('click', function () {
-    p3.state.O = Math.max(2, p3.state.O - 7);
+    p3.state.O = Math.max(5.2, p3.state.O - 5.5);
   });
 
   p3PauseBtn.addEventListener('click', function () {
@@ -459,9 +459,8 @@
   function stepAndDrawTeam(ctrl, canvas, sparkCanvas, capEl, orderEl, messEl, avgEl, dt) {
     var th = getPairingThresholds(ctrl.pairing);
     if (!ctrl.paused) {
-      // 2 substeps for crisp ODE integration while maintaining calm meditative pacing
-      var subDt = dt;
-      for (var k = 0; k < 2; k++) {
+      // 4 substeps per frame for lively, real-time synergy & burnout dynamics
+      for (var k = 0; k < 4; k++) {
         ctrl.state = Sim.stepSystem(
           ctrl.state,
           {
@@ -471,14 +470,14 @@
             c: ctrl.c,
             rho: ctrl.rho
           },
-          subDt
+          dt
         );
       }
-      if (ctrl.state.t - ctrl.lastHistT >= 0.35) {
+      if (ctrl.state.t - ctrl.lastHistT >= 0.45) {
         Sim.pushHistory(ctrl.hist, ctrl.state);
         ctrl.lastHistT = ctrl.state.t;
       }
-      House.advanceVisualState(ctrl.vis, ctrl.state.O, ctrl.state.P, ctrl.state.sparkIntensity, dt * 2, reducedMotion);
+      House.advanceVisualState(ctrl.vis, ctrl.state.O, ctrl.state.P, ctrl.state.sparkIntensity, dt * 4, reducedMotion);
       ctrl.updateCaption();
     }
 
@@ -514,7 +513,7 @@
   }
 
   function frameLoop() {
-    var dt = 0.015;
+    var dt = 0.018;
 
     // Part I
     if (isVisible(partSections[1])) {
@@ -522,11 +521,11 @@
         if (p1.hold > 0) {
           p1.hold -= 1;
         } else {
-          p1.O = Math.max(0, p1.O - dt * (0.14 + p1.O * 0.032));
+          p1.O = Math.max(0, p1.O - dt * (1.1 + p1.O * 0.16));
           updateP1Readout();
         }
       }
-      House.advanceVisualState(p1.vis, p1.O, p1.fixedP, 0, dt * 1.4, reducedMotion);
+      House.advanceVisualState(p1.vis, p1.O, p1.fixedP, 0, dt * 2.5, reducedMotion);
       House.drawScene(p1Canvas, {
         vis: p1.vis,
         stressed: false,
@@ -541,21 +540,23 @@
         if (p2.hold > 0) {
           p2.hold -= 1;
         } else {
-          p2.state = Sim.stepSystem(
-            p2.state,
-            {
-              eOn1: null,
-              eOn2: null,
-              rho: 0.032,
-              delta: 0.12,
-              pMin: 12.0
-            },
-            dt
-          );
+          for (var k2 = 0; k2 < 3; k2++) {
+            p2.state = Sim.stepSystem(
+              p2.state,
+              {
+                eOn1: null,
+                eOn2: null,
+                rho: 0.065,
+                delta: 0.26,
+                pMin: 12.0
+              },
+              dt
+            );
+          }
           updateP2Readout();
         }
       }
-      House.advanceVisualState(p2.vis, p2.state.O, p2.state.P, 0, dt * 1.4, reducedMotion);
+      House.advanceVisualState(p2.vis, p2.state.O, p2.state.P, 0, dt * 3, reducedMotion);
       House.drawScene(p2Canvas, {
         vis: p2.vis,
         stressed: false,
@@ -567,19 +568,21 @@
     // Part III
     if (revealedUpTo >= 3 && isVisible(partSections[3])) {
       if (!p3.paused) {
-        p3.state = Sim.stepSystem(
-          p3.state,
-          {
-            eOn1: C.E_ON_ORDERLY,
-            eOn2: null,
-            alpha: C.HARMONY.alpha,
-            c: C.HARMONY.c,
-            rho: 0.018,
-            pMin: 14.0
-          },
-          dt
-        );
-        House.advanceVisualState(p3.vis, p3.state.O, p3.state.P, p3.state.sparkIntensity, dt * 1.6, reducedMotion);
+        for (var k3 = 0; k3 < 3; k3++) {
+          p3.state = Sim.stepSystem(
+            p3.state,
+            {
+              eOn1: C.E_ON_ORDERLY,
+              eOn2: null,
+              alpha: C.HARMONY.alpha,
+              c: C.HARMONY.c,
+              rho: 0.018,
+              pMin: 14.0
+            },
+            dt
+          );
+        }
+        House.advanceVisualState(p3.vis, p3.state.O, p3.state.P, p3.state.sparkIntensity, dt * 3, reducedMotion);
       }
       p3OrderEl.textContent = String(Math.round(p3.state.O));
       p3PaceEl.textContent = Math.max(0, p3.state.dO).toFixed(1);
@@ -605,7 +608,7 @@
     // Part IV
     if (revealedUpTo >= 4 && isVisible(partSections[4])) {
       if (!p4.paused) {
-        for (var k4 = 0; k4 < 2; k4++) {
+        for (var k4 = 0; k4 < 4; k4++) {
           p4.state = Sim.stepSystem(
             p4.state,
             {
@@ -619,7 +622,7 @@
             dt
           );
         }
-        House.advanceVisualState(p4.vis, p4.state.O, p4.state.P, p4.state.sparkIntensity, dt * 2, reducedMotion);
+        House.advanceVisualState(p4.vis, p4.state.O, p4.state.P, p4.state.sparkIntensity, dt * 4, reducedMotion);
       }
       p4CapEl.textContent = String(Math.round(p4.state.P));
       p4OrderEl.textContent = String(Math.round(p4.state.O));

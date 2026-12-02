@@ -18,7 +18,7 @@ Both workers perform the exact same type of work ($u_1 + u_2 \to O$). There is n
 ### Worker Hysteresis Rule
 - **Resting ($u_i = 0$):** Charges until $E_i \ge E_{\text{on}, i}$, then switches on.
 - **Working ($u_i = \kappa E_i$):** Discharges into Order until $E_i \le E_{\text{floor}}$, then switches off to recharge.
-- **Orderly ($E_{\text{on}} = 3.5$):** Steadies daily Order in frequent bursts, staying below $v_{\text{crit}}$, so Capacity slowly sags via $-\rho(P - O)$.
+- **Orderly ($E_{\text{on}} = 5.0$):** Steadies daily Order in frequent bursts, staying below $v_{\text{crit}}$, so Capacity slowly sags via $-\rho(P - O)$.
 - **Creative ($E_{\text{on}} = 38.0$):** Waits until charged, then sweeps up accumulated Mess so rapidly ($\frac{dO}{dt} > v_{\text{crit}}$) that Capacity expands—relying on Orderly to consolidate the gains.
 
 ## Variables & Default Parameters
@@ -33,11 +33,11 @@ Matches `window.WorkSim.CONSTANTS` in [sim.js](sim.js):
 | $E_i(t)$ | Worker Energy | — | Battery fuel for worker $i$. |
 | $\eta$ | Work Efficiency | `4.8` | Rate at which effort restores Order toward $P$. |
 | $\delta$ | Daily Entropy | `0.22` | Natural decay rate of Order. |
-| $v_{\text{crit}}$ | Spark Threshold | `11.0` | Upward tidying pace $\frac{dO}{dt}$ needed to spark expansion of $P$. |
+| $v_{\text{crit}}$ | Spark Threshold | `16.0` | Upward tidying pace $\frac{dO}{dt}$ needed to spark expansion of $P$. |
 | $r$ | Base Rest Rate | `2.0` | Identical baseline energy recovery rate for both workers. |
 | $\kappa$ | Discharge Rate | `1.0` | Effort spent per unit of energy while active. |
 | $E_{\text{floor}}$ | Exhaustion Floor | `2.5` | Energy level at which an active worker stops to rest. |
-| $E_{\text{on}}$ | Start Threshold | `3.5` (Orderly) / `38.0` (Creative) | The **only** parameter distinguishing worker archetypes. |
+| $E_{\text{on}}$ | Start Threshold | `5.0` (Orderly) / `38.0` (Creative) | The **only** parameter distinguishing worker archetypes. |
 
 ## Regimes & Presets
 
@@ -45,7 +45,7 @@ Measured steady-state behavior over $t \in [150, 300]$ in `sim.js`:
 
 | Preset | $\alpha$ (Inspiration Leap) | $c$ (Mess Rest Drag) | $\rho$ (Erosion) | `A + A` Mean $O$ | `B + B` Mean $O$ | `A + B` Mean $O$ | Outcome |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
-| **Harmony** | `2.2` | `0.04` | `0.055` | `10.5` | `15.9` | **`20.9`** | **Synergy:** `A + B` beats both identical pairs and expands all 5 wings ($P \approx 53.5$). |
+| **Harmony** | `2.2` | `0.04` | `0.055` | `10.5` | `15.9` | **`19.5`** | **Synergy:** `A + B` beats both identical pairs and expands all 5 wings ($P \approx 50.8$ end). |
 | **Crash & Burn** | `7.5` | `0.26` | `0.045` | `9.9` | `6.5` | **`7.7`** | **Mutual Burnout:** Over-expansion widens $P - O$, choking rest so `A + B` falls below `A + A`. |
 
 ## File Structure & Static Hosting
