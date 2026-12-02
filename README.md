@@ -1,135 +1,61 @@
-The Organizer: System Dynamics Model
-====================================
+# Orderly & Creative — Two Types of Workers
 
-This project simulates a worker's struggle to organize a system against the natural forces of entropy. It uses a system of coupled Ordinary Differential Equations (ODEs) to model the interplay between **Order** ($O$) and the worker's **Energy** ($E$).
+An interactive, zero-dependency static web essay exploring how two workers with identical energy budgets and identical work physics—differing only in their battery ignition threshold $E_{\text{on}}$—can produce either **team synergy** ($A + B > \max(A + A,\; B + B)$) or **mutual burnout**.
 
-The Mathematical Model
-----------------------
+## The Three-Equation Interdependent Model
 
-The system is defined by two primary variables that change over time ($t$):
+Both workers perform the exact same type of work ($u_1 + u_2 \to O$). There is no artificial role lock-in and no gratification energy bonus:
 
-1.  $O(t)$: The current level of Organization (Order).
-    
-2.  $E(t)$: The worker's current Energy.
-    
+1. **Order $O(t)$** *(shared work vs. daily entropy)*:
+   $$\frac{dO}{dt} = \eta (u_1 + u_2)\left(1 - \frac{O}{P}\right) - \delta O$$
 
-### 1\. The Dynamics of Work (Speed)
+2. **Capacity $P(t)$** *(rapid transformation expands the space; unmaintained gap erodes it)*:
+   $$\frac{dP}{dt} = \alpha \max\!\left(0,\; \frac{dO}{dt} - v_{\text{crit}}\right) - \rho (P - O)$$
 
-Work is no longer just a reaction to a mess. It is now a combination of **Reactivity** (Chaos-driven) and **Proactivity** (Energy-driven).
+3. **Worker Energy $E_i(t)$** *(identical recovery rate slowed by Mess $P - O$, one threshold dial $E_{\text{on}, i}$)*:
+   $$\frac{dE_i}{dt} = \frac{r}{1 + c(P - O)} - u_i(t)$$
 
-$$Speed = \\underbrace{\\lambda\_m (P - O)}\_{\\text{Reactive}} + \\underbrace{\\lambda\_e E}\_{\\text{Proactive}}$$
+### Worker Hysteresis Rule
+- **Resting ($u_i = 0$):** Charges until $E_i \ge E_{\text{on}, i}$, then switches on.
+- **Working ($u_i = \kappa E_i$):** Discharges into Order until $E_i \le E_{\text{floor}}$, then switches off to recharge.
+- **Orderly ($E_{\text{on}} = 3.5$):** Steadies daily Order in frequent bursts, staying below $v_{\text{crit}}$, so Capacity slowly sags via $-\rho(P - O)$.
+- **Creative ($E_{\text{on}} = 38.0$):** Waits until charged, then sweeps up accumulated Mess so rapidly ($\frac{dO}{dt} > v_{\text{crit}}$) that Capacity expands—relying on Orderly to consolidate the gains.
 
-*   **Reactive (**$\\lambda\_m$**)**: The worker is driven by the mess. The messier it is, the harder they work.
-    
-*   **Proactive (**$\\lambda\_e$**)**: The worker is driven by their own vitality. If they have energy, they work, regardless of the mess.
-    
+## Variables & Default Parameters
 
-### 2\. The Dynamics of Order
+Matches `window.WorkSim.CONSTANTS` in [sim.js](sim.js):
 
-Order is built by work and destroyed by entropy.
+| Symbol | Name | Default | Role |
+| :--- | :--- | :---: | :--- |
+| $O(t)$ | Order | `16.0` ($O_0$) | Realized order inside the home ($0 \le O \le P$). |
+| $P(t)$ | Capacity | `20.0` ($P_0$), `[12.0, 140.0]` | Structural ceiling / "idea of the space." |
+| $P - O$ | Mess | — | Unmaintained gap that erodes $P$ and drags rest. |
+| $E_i(t)$ | Worker Energy | — | Battery fuel for worker $i$. |
+| $\eta$ | Work Efficiency | `4.8` | Rate at which effort restores Order toward $P$. |
+| $\delta$ | Daily Entropy | `0.22` | Natural decay rate of Order. |
+| $v_{\text{crit}}$ | Spark Threshold | `11.0` | Upward tidying pace $\frac{dO}{dt}$ needed to spark expansion of $P$. |
+| $r$ | Base Rest Rate | `2.0` | Identical baseline energy recovery rate for both workers. |
+| $\kappa$ | Discharge Rate | `1.0` | Effort spent per unit of energy while active. |
+| $E_{\text{floor}}$ | Exhaustion Floor | `2.5` | Energy level at which an active worker stops to rest. |
+| $E_{\text{on}}$ | Start Threshold | `3.5` (Orderly) / `38.0` (Creative) | The **only** parameter distinguishing worker archetypes. |
 
-$$\\frac{dO}{dt} = \\underbrace{\\eta \\cdot Speed}\_{\\text{Work Done}} - \\underbrace{\\delta O}\_{\\text{Natural Decay}}$$
+## Regimes & Presets
 
-*   **Efficiency (**$\\eta$**)**: Converts the energy spent working into actual results.
-    
-*   **Entropy (**$\\delta$**)**: A constant percentage of the existing order decays every moment.
-    
+Measured steady-state behavior over $t \in [150, 300]$ in `sim.js`:
 
-### 3\. The Dynamics of Energy
+| Preset | $\alpha$ (Inspiration Leap) | $c$ (Mess Rest Drag) | $\rho$ (Erosion) | `A + A` Mean $O$ | `B + B` Mean $O$ | `A + B` Mean $O$ | Outcome |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
+| **Harmony** | `2.2` | `0.04` | `0.055` | `10.5` | `15.9` | **`20.9`** | **Synergy:** `A + B` beats both identical pairs and expands all 5 wings ($P \approx 53.5$). |
+| **Crash & Burn** | `7.5` | `0.26` | `0.045` | `9.9` | `6.5` | **`7.7`** | **Mutual Burnout:** Over-expansion widens $P - O$, choking rest so `A + B` falls below `A + A`. |
 
-Energy is a finite resource that is spent to work but regained through rest and the psychological reward of success.
+## File Structure & Static Hosting
 
-$$\\frac{dE}{dt} = \\underbrace{r}\_{\\text{Rest}} - \\underbrace{Speed}\_{\\text{Cost of Work}} + \\underbrace{\\gamma \\frac{dO}{dt}}\_{\\text{Success Feedback}}$$
+Everything is pure HTML, CSS, and vanilla JavaScript with zero external dependencies or build steps:
 
-*   **Rest (**$r$**)**: A constant rate of recovery (e.g., sleeping, eating).
-    
-*   **Cost of Work**: The energy spent is exactly equal to the work speed.
-    
-*   **Gratification (**$\\gamma$**)**: A feedback loop. If the worker sees Order increasing ($\\frac{dO}{dt} > 0$), they gain a burst of energy (dopamine/morale).
-    
+- `index.html` — Progressive 7-part explorable essay (classic `<script defer>` loading; works both on static hosts and via `file://`).
+- `styles.css` — Warm editorial paper theme, accessible native range sliders, and `prefers-reduced-motion` support.
+- `sim.js` — 3-equation dynamical system engine (`window.WorkSim`).
+- `house.js` — Unified 5-wing architectural cutaway Canvas 2D renderer (`window.HouseRenderer`) and rolling timeline sparkline.
+- `app.js` — Interactive UI bindings, progressive section reveal, and `IntersectionObserver`-throttled animation loop.
 
-Variable Definitions
---------------------
-
-**Symbol**
-
-**Name**
-
-**Description**
-
-$P$
-
-Potential
-
-The maximum theoretical level of order the system can hold.
-
-$O$
-
-Order
-
-The current state of organization.
-
-$E$
-
-Energy
-
-The worker's fuel. If $E \\le 0$, work stops.
-
-$\\delta$
-
-Decay (Delta)
-
-The rate of natural entropy.
-
-$\\lambda\_m$
-
-Mess Sensitivity
-
-How strongly the worker reacts to disorder.
-
-$\\lambda\_e$
-
-Energy Sensitivity
-
-How strongly the worker's own energy drives them to work.
-
-$\\eta$
-
-Efficiency (Eta)
-
-How effectively effort translates to order.
-
-$r$
-
-Recovery (r)
-
-Base energy regeneration rate.
-
-$\\gamma$
-
-Gratification (Gamma)
-
-The strength of the "flow state."
-
-System Behaviors
-----------------
-
-### The Obsessive Equilibrium
-
-If $\\lambda\_e$ (Energy Sensitivity) is high, the worker may continue working even when the mess is zero ($P-O=0$), driving Order **above** Potential ($O > P$). This represents "over-cleaning" or obsessive perfectionism, where the work is driven by internal anxiety or energy rather than external necessity.
-
-### The Burnout Condition
-
-The simulation strictly enforces an energy floor.
-
-$$\\text{If } E(t) \\le 0, \\text{ then Speed} = 0$$
-
-When this happens, the "Cost of Work" drops to zero, but the "Work Done" also drops to zero. The system acts purely under the influence of Rest ($r$) and Decay ($-\\delta O$) until energy recovers.
-
-### The Flow State
-
-The term $\\gamma \\frac{dO}{dt}$ creates a powerful feedback loop.
-
-*   **Positive Feedback:** If the worker is highly efficient ($\\eta$) and gratification ($\\gamma$) is high, the act of organizing generates enough energy to offset the cost of the work. This is the "Flow State," where work becomes self-sustaining.
-    
-*   **Negative Feedback:** If entropy ($\\delta$) is too high, $\\frac{dO}{dt}$ becomes negative. The worker loses energy _because_ they are failing to make progress. This leads to a rapid crash (discouragement).
+Open `index.html` directly in any browser or deploy the repository root directly on GitHub Pages, Cloudflare Pages, Netlify, or `python -m http.server`.

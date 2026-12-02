@@ -3,10 +3,386 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>WDS - Worker Dynamic System</title>
+    <title>Orderly &amp; Creative — Two Types of Workers</title>
+    <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.jsx"></script>
+    <a href="#main-heading" class="skip-link visually-hidden">Skip to main content</a>
+
+    <main class="page-main">
+      <!-- ==================== PART I: ORDER & MESS ==================== -->
+      <section id="part-1" class="essay-part">
+        <header class="part-header">
+          <p class="kicker font-ui">Part I · Seeing Entropy Clearly</p>
+          <h1 id="main-heading" tabindex="-1">Mess Is the Breakdown of Order</h1>
+          <p class="lead">
+            We usually talk about mess as something that piles in from outside. Yet it helps to view it the other way around: <strong>mess is simply order coming undone</strong>. Nothing enters a home when plates stack on the counter or books slip off shelves; the exact same belongings have merely drifted out of place.
+          </p>
+        </header>
+
+        <figure class="stage-figure">
+          <canvas
+            id="p1-canvas"
+            class="house-canvas"
+            role="img"
+            aria-label="Cutaway family home showing rooms transitioning from warm sunlit order to tilted frames, scattered books, and dusty clutter"
+          ></canvas>
+          <figcaption class="readout-row font-ui">
+            <span class="readout-item color-teal">In place (Order): <strong id="p1-order">28</strong></span>
+            <span class="readout-item color-terracotta">Out of place (Mess): <strong id="p1-mess">0</strong></span>
+          </figcaption>
+        </figure>
+
+        <div class="controls-row">
+          <button type="button" id="p1-restore" class="btn btn-primary">Restore Order</button>
+          <button type="button" id="p1-pause" class="btn btn-soft">Pause</button>
+        </div>
+
+        <div class="slider-group font-ui">
+          <div class="slider-label-row">
+            <label for="p1-scrub">Or drag gently to watch the home unravel</label>
+            <span id="p1-scrub-val" class="slider-val">28 / 28</span>
+          </div>
+          <input
+            type="range"
+            id="p1-scrub"
+            class="paper-slider"
+            min="0"
+            max="28"
+            step="0.2"
+            value="28"
+            style="--slider-fill-color: #3D7A8A;"
+          />
+          <div class="slider-ends">
+            <span>Complete Mess</span>
+            <span>Complete Order</span>
+          </div>
+        </div>
+
+        <div class="continue-wrap">
+          <button type="button" class="btn btn-soft reveal-btn" data-reveal="2">
+            What happens as a building grows larger? ↓
+          </button>
+        </div>
+      </section>
+
+      <!-- ==================== PART II: CAPACITY ==================== -->
+      <section id="part-2" class="essay-part reveal-step" hidden>
+        <header class="part-header">
+          <p class="kicker font-ui">Part II · Capacity</p>
+          <h2>Bigger Spaces Hold More—and Slowly Fade When Untended</h2>
+          <p class="lead">
+            A small cottage holds only sixteen units of structure; even neglected, the mess is small. Add a second floor, glass conservatory, artisan workshop, and rooftop observatory—raising your <strong>Capacity (P)</strong>—and there is far more potential <strong>Order</strong>, alongside room for a vastly larger gap of <strong>Mess (P − O)</strong>. Leave those extra rooms untended, and slowly the unmaintained wings themselves fade back into unkept plans.
+          </p>
+        </header>
+
+        <div class="controls-row">
+          <button type="button" class="btn btn-pill p2-scale" data-scale="16" aria-pressed="true">Small Cottage (16)</button>
+          <button type="button" class="btn btn-pill p2-scale" data-scale="28" aria-pressed="false">Family Home (28)</button>
+          <button type="button" class="btn btn-pill p2-scale" data-scale="56" aria-pressed="false">Full Compound (56)</button>
+          <button type="button" id="p2-pause" class="btn btn-soft">Pause</button>
+        </div>
+
+        <figure class="stage-figure">
+          <canvas
+            id="p2-canvas"
+            class="house-canvas"
+            role="img"
+            aria-label="Architectural cutaway home scaling from cottage to five-wing compound, showing outer wings fading into dashed blueprints when unmaintained"
+          ></canvas>
+          <figcaption class="readout-row font-ui">
+            <span class="readout-item color-gold">Capacity: <strong id="p2-cap">16</strong></span>
+            <span class="readout-item color-teal">Order: <strong id="p2-order">16</strong></span>
+            <span class="readout-item color-terracotta">Mess: <strong id="p2-mess">0</strong></span>
+          </figcaption>
+        </figure>
+
+        <p class="caption-copy font-ui">
+          Try <strong>Full Compound (56)</strong> and watch: first, Order drops inside every room—creating far more Mess than a cottage could ever hold. Then, gradually over time, the unmaintained outer wings fade into faint blueprint lines and recede.
+        </p>
+
+        <div class="continue-wrap">
+          <button type="button" class="btn btn-soft reveal-btn" data-reveal="3">
+            Meet the first worker: Orderly ↓
+          </button>
+        </div>
+      </section>
+
+      <!-- ==================== PART III: MEET ORDERLY ==================== -->
+      <section id="part-3" class="essay-part reveal-step" hidden>
+        <header class="part-header">
+          <p class="kicker font-ui">Part III · First Worker</p>
+          <h2>Orderly: Steady Daily Upkeep</h2>
+          <p class="lead">
+            The <strong>Orderly</strong> worker turns energy into action as soon as a small amount builds up—washing plates every evening, straightening pillows, keeping daily life calm. Yet because their bursts are small and steady, the pace of change stays gentle—never crossing the sudden <strong>Spark</strong> threshold where a space visibly transforms and invites expansion.
+          </p>
+        </header>
+
+        <figure class="stage-figure">
+          <canvas
+            id="p3-canvas"
+            class="house-canvas"
+            role="img"
+            aria-label="Orderly worker beside the cottage with a low start mark on their energy tank and a gentle tidying pace below the Spark line"
+          ></canvas>
+          <figcaption class="readout-row font-ui">
+            <span class="readout-item color-teal">Order: <strong id="p3-order">14</strong> / 16</span>
+            <span class="readout-item color-gold">Tidying pace: <strong id="p3-pace">0.0</strong></span>
+            <span id="p3-status" class="readout-item">Recharging briefly</span>
+          </figcaption>
+        </figure>
+
+        <div class="controls-row">
+          <button type="button" id="p3-mess-btn" class="btn btn-soft">Make a mess</button>
+          <button type="button" id="p3-pause" class="btn btn-soft">Pause</button>
+        </div>
+
+        <p class="caption-copy font-ui">
+          Watch the <strong>Pace</strong> gauge on the right. Even if you make a mess, Orderly’s steady drips stay well below the golden <strong>Spark</strong> line. Daily life holds together, yet Capacity never grows—and slowly sags toward what Orderly can keep up with.
+        </p>
+
+        <div class="continue-wrap">
+          <button type="button" class="btn btn-soft reveal-btn" data-reveal="4">
+            Meet the second worker: Creative ↓
+          </button>
+        </div>
+      </section>
+
+      <!-- ==================== PART IV: MEET CREATIVE ==================== -->
+      <section id="part-4" class="essay-part reveal-step" hidden>
+        <header class="part-header">
+          <p class="kicker font-ui">Part IV · Second Worker</p>
+          <h2>Creative: Same Energy, One Sweeping Surge</h2>
+          <p class="lead">
+            <strong>Creative</strong> recovers energy at the <em>exact same steady rate</em> as Orderly—no extra stamina, no special fuel, and they do the <em>exact same kind of work</em>: putting Order back in place. They differ in only one number: Creative waits until their tank is full. When they finally fire, they sweep up accumulated mess so rapidly that the space leaps past the <strong>Spark</strong> threshold—expanding the idea of what the home can hold.
+          </p>
+        </header>
+
+        <figure class="stage-figure">
+          <canvas
+            id="p4-canvas"
+            class="house-canvas"
+            role="img"
+            aria-label="Creative worker charging a deep tank at the same recovery rate, then unleashing a massive cleanup wave past the Spark line to expand new wings"
+          ></canvas>
+          <figcaption class="readout-row font-ui">
+            <span class="readout-item color-gold">Capacity: <strong id="p4-cap">16</strong></span>
+            <span class="readout-item color-teal">Order: <strong id="p4-order">14</strong></span>
+            <span class="readout-item color-terracotta">Pace: <strong id="p4-pace">0.0</strong></span>
+            <span id="p4-status" class="readout-item">Charging quietly…</span>
+          </figcaption>
+        </figure>
+
+        <div class="controls-row">
+          <button type="button" id="p4-surge-btn" class="btn btn-accent">Trigger next surge</button>
+          <button type="button" id="p4-reset-btn" class="btn btn-soft">Reset to cottage</button>
+          <button type="button" id="p4-pause" class="btn btn-soft">Pause</button>
+        </div>
+
+        <p class="caption-copy font-ui">
+          Notice the irony: while Creative recharges, the rooms slip into mess. Then one huge wave clears the house so dramatically that new blueprint wings bloom—only to fade back down while Creative rests alone.
+        </p>
+
+        <div class="continue-wrap">
+          <button type="button" class="btn btn-soft reveal-btn" data-reveal="5">
+            Put two workers together ↓
+          </button>
+        </div>
+      </section>
+
+      <!-- ==================== PART V: COMPLEMENTARITY ==================== -->
+      <section id="part-5" class="essay-part reveal-step" hidden>
+        <header class="part-header">
+          <p class="kicker font-ui">Part V · Complementarity</p>
+          <h2>Why Opposites Outperform Two of Either Kind</h2>
+          <p class="lead">
+            Compare two Orderly workers, two Creative workers, and one of each—all obeying the exact same equations and sharing the exact same energy budget.
+          </p>
+        </header>
+
+        <div class="controls-row">
+          <button type="button" class="btn btn-pill p5-pair" data-pair="orderly" aria-pressed="false">Two Orderly</button>
+          <button type="button" class="btn btn-pill p5-pair" data-pair="creative" aria-pressed="false">Two Creative</button>
+          <button type="button" class="btn btn-pill p5-pair" data-pair="mixed" aria-pressed="true">Orderly + Creative</button>
+          <button type="button" id="p5-pause" class="btn btn-soft">Pause</button>
+          <button type="button" id="p5-reset" class="btn btn-soft">Reset</button>
+        </div>
+
+        <figure class="stage-figure">
+          <canvas
+            id="p5-canvas"
+            class="house-canvas"
+            role="img"
+            aria-label="Two workers flanking the evolving home while a top pace gauge tracks when rapid cleanup sparks expansion"
+          ></canvas>
+          <canvas
+            id="p5-sparkline"
+            class="sparkline-canvas"
+            role="img"
+            aria-label="Rolling timeline chart comparing Capacity, Order, and shaded Mess"
+          ></canvas>
+          <figcaption class="readout-row font-ui">
+            <span class="readout-item color-gold">Capacity: <strong id="p5-cap">20</strong></span>
+            <span class="readout-item color-teal">Order: <strong id="p5-order">16</strong></span>
+            <span class="readout-item color-terracotta">Mess: <strong id="p5-mess">4</strong></span>
+            <span class="readout-item">Avg Order: <strong id="p5-avg">16.0</strong></span>
+          </figcaption>
+        </figure>
+
+        <p id="p5-caption" class="caption-copy font-ui">
+          Watch the partnership ratchet: Creative’s rapid sweeps cross the Spark line and expand Capacity into new rooms, while Orderly holds daily Order close behind—protecting both partners’ rest and locking the growth in.
+        </p>
+
+        <div class="continue-wrap">
+          <button type="button" class="btn btn-soft reveal-btn" data-reveal="6">
+            When do they crash together? ↓
+          </button>
+        </div>
+      </section>
+
+      <!-- ==================== PART VI: OVERLOAD ==================== -->
+      <section id="part-6" class="essay-part reveal-step" hidden>
+        <header class="part-header">
+          <p class="kicker font-ui">Part VI · Overload</p>
+          <h2>How They Burn Out Together</h2>
+          <p class="lead">
+            The exact same interdependence that creates synergy can flip into mutual collapse. If an inspiring burst inflates expectations far faster than daily upkeep can fill them—and living surrounded by a wide gap of unfulfilled Mess makes it harder to rest—both partners lose their footing and score worse than two steady maintainers.
+          </p>
+        </header>
+
+        <div class="controls-row">
+          <button type="button" class="btn btn-pill p6-preset" data-preset="harmony" aria-pressed="true">Harmony preset</button>
+          <button type="button" class="btn btn-pill p6-preset" data-preset="burnout" aria-pressed="false">Crash &amp; Burn preset</button>
+        </div>
+
+        <div class="controls-row">
+          <button type="button" class="btn btn-pill p6-pair" data-pair="orderly" aria-pressed="false">Two Orderly</button>
+          <button type="button" class="btn btn-pill p6-pair" data-pair="creative" aria-pressed="false">Two Creative</button>
+          <button type="button" class="btn btn-pill p6-pair" data-pair="mixed" aria-pressed="true">Orderly + Creative</button>
+          <button type="button" id="p6-pause" class="btn btn-soft">Pause</button>
+          <button type="button" id="p6-reset" class="btn btn-soft">Reset</button>
+        </div>
+
+        <figure class="stage-figure">
+          <canvas
+            id="p6-canvas"
+            class="house-canvas"
+            role="img"
+            aria-label="Two workers testing Harmony versus Crash and Burn regimes under adjustable ambition and rest-drain sliders"
+          ></canvas>
+          <canvas
+            id="p6-sparkline"
+            class="sparkline-canvas"
+            role="img"
+            aria-label="Rolling timeline chart showing Capacity, Order, and Mess under current friction settings"
+          ></canvas>
+          <figcaption class="readout-row font-ui">
+            <span class="readout-item color-gold">Capacity: <strong id="p6-cap">20</strong></span>
+            <span class="readout-item color-teal">Order: <strong id="p6-order">16</strong></span>
+            <span class="readout-item color-terracotta">Mess: <strong id="p6-mess">4</strong></span>
+            <span class="readout-item">Avg Order: <strong id="p6-avg">16.0</strong></span>
+          </figcaption>
+        </figure>
+
+        <div class="sliders-grid font-ui">
+          <div>
+            <div class="slider-label-row">
+              <label for="p6-alpha">Inspiration leap (α)</label>
+              <span id="p6-alpha-val" class="slider-val">2.2</span>
+            </div>
+            <input
+              type="range"
+              id="p6-alpha"
+              class="paper-slider"
+              min="1.2"
+              max="8.5"
+              step="0.1"
+              value="2.2"
+              style="--slider-fill-color: #C86443;"
+            />
+            <div class="slider-ends">
+              <span>Measured</span>
+              <span>Overambitious</span>
+            </div>
+          </div>
+
+          <div>
+            <div class="slider-label-row">
+              <label for="p6-drag">Mess drain on rest (c)</label>
+              <span id="p6-drag-val" class="slider-val">0.04</span>
+            </div>
+            <input
+              type="range"
+              id="p6-drag"
+              class="paper-slider"
+              min="0.00"
+              max="0.30"
+              step="0.01"
+              value="0.04"
+              style="--slider-fill-color: #A85751;"
+            />
+            <div class="slider-ends">
+              <span>Easygoing</span>
+              <span>Draining</span>
+            </div>
+          </div>
+        </div>
+
+        <p id="p6-caption" class="caption-copy font-ui">
+          Try <strong>Crash &amp; Burn</strong> and watch <strong>Orderly + Creative</strong> vs. <strong>Two Orderly</strong>: unchecked expansion widens the gap between vision and reality, starving both workers’ rest until Order crashes below a solo cottage.
+        </p>
+
+        <div class="continue-wrap">
+          <button type="button" class="btn btn-soft reveal-btn" data-reveal="7">
+            See the math behind it ↓
+          </button>
+        </div>
+      </section>
+
+      <!-- ==================== PART VII: THE MODEL ==================== -->
+      <section id="part-7" class="essay-part reveal-step" hidden>
+        <header class="part-header">
+          <p class="kicker font-ui">Part VII · The Model</p>
+          <h2>The Three Equations</h2>
+          <p class="lead">
+            Both workers do the exact same kind of work and share the exact same energy physics. With <strong>Order O</strong>, <strong>Capacity P</strong>, and <strong>Mess = P − O</strong>, everything emerges from three interdependent equations:
+          </p>
+        </header>
+
+        <div class="math-cards">
+          <article class="math-card">
+            <h3 class="math-card-title font-ui color-teal">1. Order O(t) — One Shared Work Effort vs. Entropy</h3>
+            <p class="math-formula">dO/dt = η · (u<sub>1</sub> + u<sub>2</sub>) · (1 − O / P) − δ · O</p>
+            <p class="math-desc font-ui">
+              All effort <em>u</em><sub>1</sub> + <em>u</em><sub>2</sub> goes directly into restoring Order up toward the ceiling <em>P</em>, while daily entropy unravels Order at rate <em>δ</em>.
+            </p>
+          </article>
+
+          <article class="math-card">
+            <h3 class="math-card-title font-ui color-gold">2. Capacity P(t) — Rapid Transformation vs. Unmaintained Sag</h3>
+            <p class="math-formula">dP/dt = α · max(0, dO/dt − v<sub>crit</sub>) − ρ · (P − O)</p>
+            <p class="math-desc font-ui">
+              Nobody works on <em>P</em> directly. When a rapid sweep drives <em>dO/dt</em> past <em>v</em><sub>crit</sub>, the idea of the space expands ahead of execution (α &gt; 1); any unmaintained gap <em>P − O</em> slowly erodes Capacity at rate <em>ρ</em>.
+            </p>
+          </article>
+
+          <article class="math-card">
+            <h3 class="math-card-title font-ui color-terracotta">3. Energy E<sub>i</sub>(t) — Identical Recovery, One Threshold Dial</h3>
+            <p class="math-formula">dE<sub>i</sub>/dt = r / (1 + c · (P − O)) − u<sub>i</sub>(t)</p>
+            <p class="math-desc font-ui">
+              Each worker charges at rate <em>r</em> (slowed by Mess <em>P − O</em>) until reaching <em>E</em><sub>on,i</sub>, then spends <em>u<sub>i</sub> = κE<sub>i</sub></em> until drained to <em>E</em><sub>floor</sub>. Orderly has a low threshold (3.5); Creative has a high threshold (38.0).
+            </p>
+          </article>
+        </div>
+      </section>
+
+      <footer id="show-all-footer" class="page-footer">
+        <button type="button" id="show-all-btn" class="btn btn-link">Show all sections</button>
+      </footer>
+    </main>
+
+    <script defer src="sim.js"></script>
+    <script defer src="house.js"></script>
+    <script defer src="app.js"></script>
   </body>
 </html>
