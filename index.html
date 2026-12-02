@@ -360,9 +360,9 @@
 
           <article class="math-card">
             <h3 class="math-card-title font-ui color-gold">2. Capacity P(t) — Rapid Transformation vs. Unmaintained Sag</h3>
-            <p class="math-formula">dP/dt = α · max(0, dO/dt − v<sub>crit</sub>) − ρ · (P − O)</p>
+            <p class="math-formula">dP/dt = α · v<sub>+</sub> · (v<sub>+</sub><sup>4</sup> / (v<sub>+</sub><sup>4</sup> + v<sub>0</sub><sup>4</sup>)) − ρ · (P − O)</p>
             <p class="math-desc font-ui">
-              Nobody works on <em>P</em> directly. When a rapid sweep drives <em>dO/dt</em> past <em>v</em><sub>crit</sub>, the idea of the space expands ahead of execution (α &gt; 1); any unmaintained gap <em>P − O</em> slowly erodes Capacity at rate <em>ρ</em>.
+              Nobody works on <em>P</em> directly. With upward pace <em>v</em><sub>+</sub> = max(0, <em>dO/dt</em>), the smooth Hill dimmer (<em>v</em><sub>0</sub> = 22) ensures gentle daily upkeep adds almost nothing while rapid sweeps saturate toward full expansion (α &gt; 1); any unmaintained gap <em>P − O</em> erodes Capacity at rate <em>ρ</em>.
             </p>
           </article>
 

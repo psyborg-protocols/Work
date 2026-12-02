@@ -9,7 +9,8 @@
     E_ON_CREATIVE: 38.0,
     ETA: 4.8,
     DELTA: 0.22,
-    V_CRIT: 16.0,
+    V_HALF: 22.0,
+    HILL_N: 4,
     P_MIN: 12.0,
     P_MAX: 140.0,
     DEFAULT_P0: 20.0,
@@ -20,7 +21,7 @@
       rho: 0.055
     },
     BURNOUT: {
-      alpha: 7.5,
+      alpha: 7.2,
       c: 0.26,
       rho: 0.045
     }
@@ -49,6 +50,7 @@
       u1: 0,
       u2: 0,
       effR: CONSTANTS.BASE_R,
+      hillWeight: 0,
       sparkIntensity: 0,
       avgOrder: Math.max(0, Math.min(P0, O0)),
       sumOrder: 0,
@@ -59,14 +61,15 @@
   /**
    * Advance the 3-equation interdependent system by dt:
    *   1) dO/dt = eta * (u1 + u2) * (1 - O / P) - delta * O
-   *   2) dP/dt = alpha * max(0, dO/dt - v_crit) - rho * (P - O)
+   *   2) dP/dt = alpha * v_+ * (v_+^n / (v_+^n + v_0^n)) - rho * (P - O)
    *   3) dE_i/dt = r / (1 + c * (P - O)) - u_i(t)
    */
   function stepSystem(state, params, dt) {
     var eta = typeof params.eta === 'number' ? params.eta : CONSTANTS.ETA;
     var delta = typeof params.delta === 'number' ? params.delta : CONSTANTS.DELTA;
     var alpha = typeof params.alpha === 'number' ? params.alpha : CONSTANTS.HARMONY.alpha;
-    var vCrit = typeof params.vCrit === 'number' ? params.vCrit : CONSTANTS.V_CRIT;
+    var vHalf = typeof params.vHalf === 'number' ? params.vHalf : CONSTANTS.V_HALF;
+    var hillN = typeof params.hillN === 'number' ? params.hillN : CONSTANTS.HILL_N;
     var rho = typeof params.rho === 'number' ? params.rho : CONSTANTS.HARMONY.rho;
     var c = typeof params.c === 'number' ? params.c : CONSTANTS.HARMONY.c;
     var baseR = typeof params.r === 'number' ? params.r : CONSTANTS.BASE_R;
@@ -108,10 +111,12 @@
     // 1. Order ODE
     var dO = eta * uTot * headroom - delta * O;
 
-    // 2. Capacity ODE
+    // 2. Capacity ODE (smooth Hill dimmer instead of binary threshold)
     var mess = Math.max(0, P - O);
-    var excessVel = Math.max(0, dO - vCrit);
-    var dP = alpha * excessVel - rho * mess;
+    var dOPos = Math.max(0, dO);
+    var vPow = dOPos > 0 ? Math.pow(dOPos, hillN) : 0;
+    var hillWeight = dOPos > 0 ? vPow / (vPow + Math.pow(vHalf, hillN)) : 0;
+    var dP = alpha * dOPos * hillWeight - rho * mess;
 
     // 3. Energy ODEs
     var effR = baseR / (1 + c * mess);
@@ -129,8 +134,8 @@
     var nextP = Math.max(pMin, Math.min(pMax, P + dP * dt));
     var nextO = Math.max(0, Math.min(nextP, O + dO * dt));
 
-    // Smooth visual spark intensity in [0, 1] when dO > vCrit (no harsh flashing)
-    var targetSpark = excessVel > 0 ? Math.min(1, excessVel / 18) : 0;
+    // Smooth visual spark intensity tracks Hill dimmer weight in [0, 1]
+    var targetSpark = hillWeight;
     var blend = Math.min(1, dt * (targetSpark > state.sparkIntensity ? 10 : 3.5));
     var nextSpark = state.sparkIntensity + (targetSpark - state.sparkIntensity) * blend;
 
@@ -151,6 +156,7 @@
       u1: u[0],
       u2: u[1],
       effR: effR,
+      hillWeight: hillWeight,
       sparkIntensity: nextSpark,
       sumOrder: nextSum,
       elapsedEval: nextElapsed,

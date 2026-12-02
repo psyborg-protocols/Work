@@ -1127,12 +1127,12 @@
     ctx.restore();
   }
 
-  function drawHorizontalSparkBadge(ctx, cx, y, dOPos, vCrit, isSparking) {
+  function drawHorizontalSparkBadge(ctx, cx, y, dOPos, vHalf, isSparking) {
     ctx.save();
     var barW = 152;
     var barH = 6;
     var x = cx - barW / 2;
-    var maxPace = 42;
+    var maxPace = 52;
 
     ctx.font = '600 9.5px system-ui, -apple-system, sans-serif';
     ctx.textAlign = 'right';
@@ -1151,7 +1151,7 @@
       ctx.fillRect(x, y, fillW, barH);
     }
 
-    var critX = x + (vCrit / maxPace) * barW;
+    var critX = x + (vHalf / maxPace) * barW;
     ctx.strokeStyle = PALETTE.poche;
     ctx.lineWidth = 1.5;
     ctx.beginPath();
@@ -1334,8 +1334,9 @@
 
     // --- WORKERS, GAUGES & EFFORT ARCS ---
     var dOPos = Math.max(0, config.dO || 0);
-    var vCrit = config.vCrit || 16;
-    var isSparking = dOPos > vCrit;
+    var vHalf = config.vHalf || 22;
+    var hillWeight = typeof config.hillWeight === 'number' ? config.hillWeight : vis.spark;
+    var isSparking = hillWeight > 0.35;
 
     if (config.mode === 'solo' && config.worker1) {
       var w1 = config.worker1;
@@ -1367,8 +1368,8 @@
           14,
           160,
           dOPos,
-          36,
-          vCrit,
+          44,
+          vHalf,
           'SPARK',
           isSparking ? PALETTE.brassGlow : PALETTE.teal,
           'Pace',
@@ -1419,7 +1420,7 @@
         }
       }
 
-      drawHorizontalSparkBadge(ctx, 320, 20, dOPos, vCrit, isSparking);
+      drawHorizontalSparkBadge(ctx, 320, 20, dOPos, vHalf, isSparking);
     }
   }
 

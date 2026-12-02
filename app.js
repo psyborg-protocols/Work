@@ -506,7 +506,8 @@
         active: s.a2
       },
       dO: s.dO,
-      vCrit: C.V_CRIT,
+      vHalf: C.V_HALF,
+      hillWeight: s.hillWeight,
       reducedMotion: reducedMotion
     });
     House.drawSparkline(sparkCanvas, ctrl.hist.points);
@@ -599,7 +600,8 @@
           active: p3.state.a1
         },
         dO: p3.state.dO,
-        vCrit: C.V_CRIT,
+        vHalf: C.V_HALF,
+        hillWeight: p3.state.hillWeight,
         showVelocityMeter: true,
         reducedMotion: reducedMotion
       });
@@ -628,7 +630,7 @@
       p4OrderEl.textContent = String(Math.round(p4.state.O));
       p4PaceEl.textContent = Math.max(0, p4.state.dO).toFixed(1);
       p4StatusEl.textContent = p4.state.a1
-        ? p4.state.dO > C.V_CRIT
+        ? p4.state.hillWeight > 0.35
           ? 'Sparking expansion!'
           : 'Sweeping up mess'
         : 'Charging quietly…';
@@ -644,7 +646,8 @@
           active: p4.state.a1
         },
         dO: p4.state.dO,
-        vCrit: C.V_CRIT,
+        vHalf: C.V_HALF,
+        hillWeight: p4.state.hillWeight,
         showVelocityMeter: true,
         reducedMotion: reducedMotion
       });
